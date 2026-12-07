@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panificadora Nova Aliança • Cardápio Digital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,700&family=Great+Vibes&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    if (window.tailwind) tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            burgundy: {
+              950: '#210606',
+              900: '#420808',
+              800: '#2A0505',
+              700: '#691212',
+            },
+            gold: {
+              400: '#FFD24C',
+              500: '#F5B800',
+              600: '#D49A00',
+            },
+            surface: {
+              dark: '#181111',
+              cardDark: '#221717',
+              elevatedDark: '#2C1E1E',
+              light: '#F8F5F0',
+              cardLight: '#FFFDF9',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            script: ['Great Vibes', 'cursive'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 184, 0, 0.35); border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes slideUp {
+      from { transform: translateY(14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    :focus-visible { outline: 3px solid #F5B800; outline-offset: 2px; border-radius: 6px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+    #floating-cart-bar { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+    #modal-cart button, #modal-product-detail button, #modal-my-orders button { min-height: 40px; }
+    img { background: #241a1a; }
+    .animate-slide-up { will-change: transform, opacity; }
+    /* v10: transição suave na troca de tema (só cores/sombra; a classe é
+       ligada só durante a troca e respeita prefers-reduced-motion). */
+    @media (prefers-reduced-motion: no-preference) {
+      html.theme-animating, html.theme-animating *, html.theme-animating *::before, html.theme-animating *::after {
+        transition: background-color .3s ease, border-color .3s ease, color .3s ease, fill .3s ease, stroke .3s ease, box-shadow .3s ease !important;
+      }
+    }
+    /* v10: sombras mais suaves no modo escuro. */
+    .dark .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .18); }
+    .dark .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); }
+  </style>
+  <script>
+    // Configuração do projeto Firebase Nova Aliança
+    window.NOVA_ALIANCA_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA6BgSU4eQGnhmGCET9M23uOlrHBLCbVfY",
+      authDomain: "nova-alianca-e8d22.firebaseapp.com",
+      databaseURL: "https://nova-alianca-e8d22-default-rtdb.firebaseio.com",
+      projectId: "nova-alianca-e8d22",
+      storageBucket: "nova-alianca-e8d22.firebasestorage.app",
+      messagingSenderId: "897177820183",
+      appId: "1:897177820183:web:61e66676c0370298ca5052"
+    };
+  </script>
+<script>
+    /* v10: tema automático — o salvo vence; sem salvo, segue o aparelho (prefers-color-scheme). Aplica antes da pintura — sem flash. */
+    (function () {
+      try {
+        var saved = localStorage.getItem('nova_alianca_theme_v1');
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        var dark;
+        if (saved === 'light') { dark = false; }
+        else if (saved === 'dark') { dark = true; }
+        else { dark = mq ? mq.matches : true; }
+        document.documentElement.classList.toggle('dark', dark);
+      } catch (e) { document.documentElement.classList.add('dark'); }
+    })();
+  </script>
+</head>
+<body class="bg-surface-light dark:bg-surface-dark text-stone-900 dark:text-stone-200 font-sans antialiased selection:bg-gold-500 selection:text-burgundy-950 transition-colors duration-200 min-h-screen pb-24">
+
+  <!-- Toast Stack -->
+  <div id="toast-container" role="status" aria-live="polite" class="fixed top-4 right-4 z-[130] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- =======================================================================
+       TOP NAVIGATION HEADER
+       ======================================================================= -->
+  <header class="sticky top-0 z-40 bg-burgundy-900 dark:bg-burgundy-950 text-white border-b border-gold-500/35 shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div id="header-logo-badge" class="w-11 h-11 rounded-xl bg-burgundy-800 border border-gold-500/50 p-1 flex items-center justify-center shrink-0 shadow"></div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-serif italic font-bold text-lg sm:text-xl text-white tracking-wide">Nova Aliança</span>
+            <span id="header-mesa-pill" class="px-2.5 py-0.5 rounded-lg bg-gold-500 text-burgundy-950 text-[11px] font-extrabold uppercase tracking-wider">MESA 01</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-stone-300">
+            <span id="client-sync-dot" class="w-2 h-2 rounded-full bg-stone-400 inline-block"></span>
+            <span id="client-sync-label" class="font-medium">Cardápio Digital • Conectando…</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: My Orders, Cart, Theme -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openMyOrdersModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold text-stone-100 flex items-center gap-1.5 transition">
+          <span>🧾</span>
+          <span>Meus Pedidos</span>
+          <span id="my-orders-count" class="px-1.5 py-0.2 rounded-full bg-gold-500 text-burgundy-950 text-[10px] font-extrabold">0</span>
+        </button>
+
+        <button type="button" onclick="openCartDrawer()" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-burgundy-950 text-xs font-extrabold flex items-center gap-2 shadow transition">
+          <span>🛒</span>
+          <span class="hidden sm:inline">Sacola</span>
+          <span id="cart-badge-count" class="px-1.5 py-0.2 rounded-full bg-burgundy-950 text-gold-400 text-[10px] font-extrabold">0</span>
+          <span id="cart-header-total" class="font-mono hidden md:inline">R$ 0,00</span>
+        </button>
+
+        <button type="button" onclick="toggleTheme()" title="Alternar modo claro / escuro" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-gold-400 transition">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Table Inactive Alert Banner -->
+  <div id="table-inactive-banner" class="hidden bg-red-600 text-white px-4 py-2.5 text-center text-xs font-extrabold">
+    ⚠️ Esta mesa está temporariamente inativa no sistema. Chame um atendente no balcão para confirmar seu atendimento.
+  </div>
+
+  <!-- v7 (item 1): aviso discreto quando a sincronização com o balcão falha -->
+  <div id="sync-error-banner" class="hidden bg-amber-600 text-white px-4 py-2 text-center text-xs font-extrabold">
+    ⚠️ Sem conexão com o balcão — os pedidos ficam na fila e serão enviados sozinhos quando a internet voltar.
+  </div>
+
+  <!-- v7 (item 7): sem trava de QR, pede para escanear antes de pedir -->
+  <div id="no-qr-banner" class="hidden bg-amber-500 text-burgundy-950 px-4 py-2.5 text-center text-xs font-extrabold">
+    📱 Escaneie o QR Code da sua mesa antes de pedir — sem o QR, não conseguimos identificar sua mesa e o pedido não pode ser enviado.
+  </div>
+
+  <!-- =======================================================================
+       MAIN CUSTOMER MENU
+       ======================================================================= -->
+
+  <!-- Customer Profile & Scan Reset Strip -->
+  <section id="customer-session-bar" class="max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+    <div class="p-3.5 sm:px-5 rounded-2xl bg-surface-cardLight dark:bg-surface-cardDark border border-gold-500/35 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-burgundy-900 text-gold-400 font-extrabold">👤 <span id="session-customer-name">Visitante</span></span>
+        <span id="session-customer-phone" class="font-mono text-stone-600 dark:text-stone-300 font-bold">Sem telefone</span>
+        <span id="session-mesa-lock" class="px-2 py-0.5 rounded-full bg-burgundy-900 text-gold-400 font-mono font-extrabold">🔒 MESA 01</span>
+        <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-gold-400 font-mono font-extrabold">
+          Ciclo/QR #<span id="session-scan-cycle">1</span> • Pedidos no ciclo: <span id="session-cycle-orders-count">0</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="triggerQrScanReset(state.mesa, true)" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-gold-400 font-extrabold transition">
+          🔄 Novo scan / outra pessoa
+        </button>
+        <button type="button" onclick="openCustomerProfileModal(true)" class="px-3 py-1.5 rounded-xl bg-stone-200 dark:bg-surface-elevatedDark hover:bg-gold-500/20 font-bold transition">
+          ✏️ Editar Cadastro
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6">
+    <!-- Hero Banner -->
+    <section class="rounded-3xl bg-gradient-to-br from-burgundy-900 via-burgundy-800 to-burgundy-950 text-white p-5 sm:p-7 border border-gold-500/35 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5">
+      <div class="space-y-2 text-center md:text-left">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-gold-500/40 text-gold-400 text-[11px] font-extrabold uppercase tracking-wider">
+          <span>🥖</span>
+          <span>Atendimento na Mesa • Pedido Direto ao Balcão</span>
+        </div>
+        <h1 class="font-serif italic font-bold text-2xl sm:text-4xl">Panificadora Nova Aliança</h1>
+        <p class="text-xs sm:text-sm text-stone-200 max-w-xl">
+          Escolha seus pães quentinhos, cafés, salgados, doces ou itens por peso. Os pedidos vão direto para o balcão e atualizam o valor real após a pesagem.
+        </p>
+      </div>
+
+    </section>
+
+    <!-- Search & Category Filter Bar -->
+    <section class="bg-surface-cardLight dark:bg-surface-cardDark p-4 rounded-2xl border border-stone-200 dark:border-white/10 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1">
+          <input id="menu-search-input" type="text" oninput="debouncedMenuSearch()" placeholder="Buscar pães, cafés, salgados, bolos..." class="w-full px-4 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-200 dark:border-white/10 text-xs sm:text-sm font-medium focus:outline-none focus:border-gold-500" />
+        </div>
+        <div class="text-xs font-bold text-stone-500 dark:text-stone-400">
+          Mostrando <span id="menu-visible-count" class="text-burgundy-900 dark:text-gold-400 font-extrabold">0</span> item(ns)
+        </div>
+      </div>
+
+      <div id="category-tabs-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </section>
+
+    <!-- Products Grid -->
+    <section id="menu-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+  </main>
+
+  <!-- Floating Bottom Cart Bar (Mobile / Quick Access) -->
+  <div id="floating-cart-bar" class="hidden fixed bottom-4 left-3 right-3 z-30 max-w-3xl mx-auto">
+    <button type="button" onclick="openCartDrawer()" class="w-full py-3.5 px-5 rounded-2xl bg-burgundy-900 hover:bg-burgundy-700 text-white border border-gold-500/60 shadow-2xl flex items-center justify-between gap-3 transition">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-1 rounded-xl bg-gold-500 text-burgundy-950 font-mono font-extrabold text-xs" id="floating-cart-qty">0</span>
+        <span class="font-extrabold text-xs sm:text-sm">Ver Sacola & Enviar Pedido</span>
+      </div>
+      <span id="floating-cart-total" class="font-mono font-extrabold text-sm sm:text-base text-gold-400">R$ 0,00</span>
+    </button>
+  </div>
+
+  <!-- =======================================================================
+       MODAL: PRODUCT CUSTOMIZATION (VARIANTS, ADDONS, WEIGHT ESTIMATION & NOTES)
+       ======================================================================= -->
+  <div id="modal-product-detail" role="dialog" aria-modal="true" aria-label="Detalhes do produto" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-lg rounded-3xl border border-stone-200 dark:border-white/10 shadow-2xl overflow-hidden animate-slide-up">
+      <div class="relative h-48 bg-burgundy-950">
+        <img id="detail-prod-img" src="" alt="" onerror="window.applyFallbackImg && window.applyFallbackImg(this)" class="w-full h-full object-cover" />
+        <button type="button" onclick="closeProductDetailModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/65 hover:bg-black text-white flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div id="detail-prod-body" class="p-5 space-y-4 max-h-[62vh] overflow-y-auto text-xs sm:text-sm"></div>
+
+      <div class="p-4 border-t border-stone-200 dark:border-white/10 bg-stone-50 dark:bg-surface-elevatedDark flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] uppercase font-bold text-stone-500">Subtotal do Item</div>
+          <div id="detail-prod-subtotal" class="font-mono font-extrabold text-lg text-burgundy-900 dark:text-gold-400">R$ 0,00</div>
+        </div>
+        <button type="button" id="detail-confirm-btn" onclick="confirmAddProductToCart()" class="px-5 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-burgundy-950 font-extrabold text-xs sm:text-sm shadow">
+          ➕ Adicionar à Sacola
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       DRAWER / MODAL: CART & CHECKOUT
+       ======================================================================= -->
+  <div id="modal-cart" role="dialog" aria-modal="true" aria-label="Sacola e checkout" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-xl rounded-t-3xl sm:rounded-3xl border border-stone-200 dark:border-white/10 shadow-2xl overflow-hidden animate-slide-up flex flex-col max-h-[92vh]">
+      <div class="p-4 bg-burgundy-900 text-white flex items-center justify-between border-b border-gold-500/35">
+        <div>
+          <h2 class="font-bold text-base">🛒 Sua Sacola • <span id="cart-modal-mesa" class="text-gold-400">MESA 01</span></h2>
+          <p class="text-[11px] text-stone-300">Confira os itens e envie direto para o balcão.</p>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+        <div id="cart-items-list" class="space-y-2.5"></div>
+        <p class="text-[10px] text-stone-400 font-semibold">Toque num item para editar quantidade, opção e adicionais.</p>
+
+        <div id="cart-weight-notice" class="hidden p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-gold-400 font-semibold">
+          ⚖️ Itens vendidos por peso (kg / 100g) possuem valor estimado até a pesagem real na balança do balcão.
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-200 dark:border-white/10">
+          <div>
+            <label for="checkout-customer-name" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">Seu Nome *</label>
+            <input id="checkout-customer-name" type="text" placeholder="Ex: João Silva" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10" />
+          </div>
+          <div>
+            <label for="checkout-customer-whatsapp" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">WhatsApp (Opcional)</label>
+            <input id="checkout-customer-whatsapp" type="tel" inputmode="tel" placeholder="(11) 99999-9999" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10 font-mono" />
+          </div>
+        </div>
+
+        <div>
+          <label for="checkout-general-notes" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">Observações Gerais do Pedido</label>
+          <textarea id="checkout-general-notes" rows="2" placeholder="Ex: Sem açúcar, talheres na mesa..." class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10"></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-stone-200 dark:border-white/10 bg-stone-50 dark:bg-surface-elevatedDark space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="cart-total-label" class="text-xs font-extrabold text-stone-500">Total do Pedido</span>
+          <span id="cart-checkout-total" class="font-mono font-extrabold text-xl text-burgundy-900 dark:text-gold-400">R$ 0,00</span>
+        </div>
+        <button type="button" id="submit-order-btn" onclick="submitCustomerOrder()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition disabled:opacity-60 disabled:cursor-wait">
+          ✅ Enviar Pedido para o Balcão
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL: MY ORDERS TRACKER (REAL-TIME STATUS & REAL WEIGHT UPDATES)
+       ======================================================================= -->
+  <div id="modal-my-orders" role="dialog" aria-modal="true" aria-label="Meus pedidos" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-xl rounded-3xl border border-stone-200 dark:border-white/10 shadow-2xl overflow-hidden animate-slide-up flex flex-col max-h-[88vh]">
+      <div class="p-4 bg-burgundy-900 text-white flex items-center justify-between border-b border-gold-500/35">
+        <div>
+          <h2 class="font-bold text-base">🧾 Meus Pedidos</h2>
+          <p class="text-[11px] text-stone-300">Acompanhe o preparo e o valor final após a pesagem.</p>
+        </div>
+        <button type="button" onclick="closeMyOrdersModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+      </div>
+      <div class="px-4 sm:px-5 pt-3 pb-1 border-b border-stone-200 dark:border-white/10 bg-stone-50/70 dark:bg-surface-elevatedDark/40">
+        <div class="flex gap-2">
+          <input id="my-orders-search-input" type="text" oninput="renderMyOrdersList()" placeholder="🔎 Buscar pedido pelo número (ex: 0001 ou 1) ou item..." class="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/15 text-xs font-mono font-bold focus:outline-none focus:border-gold-500" />
+          <button type="button" onclick="document.getElementById('my-orders-search-input').value=''; renderMyOrdersList();" class="px-3 py-2 rounded-xl bg-stone-200 dark:bg-surface-elevatedDark text-xs font-bold">Limpar</button>
+        </div>
+      </div>
+      <div id="my-orders-list" class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BRAND ASSETS, FORMATTERS & WEIGHT HELPERS
+    // =========================================================================
+    const NOVA_ALIANCA_LOGO_SVG = `
+      <svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto select-none">
+        <defs>
+          <linearGradient id="goldGradClient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFE066"/>
+            <stop offset="50%" stop-color="#F5B800"/>
+            <stop offset="100%" stop-color="#C98A00"/>
+          </linearGradient>
+        </defs>
+        <g fill="url(#goldGradClient)">
+          <polygon points="160,12 162.5,19 170,19 164,23.5 166.2,30.5 160,26 153.8,30.5 156,23.5 150,19 157.5,19"/>
+          <polygon points="134,17 136,23 142.5,23 137.3,26.8 139.2,33 134,29.2 128.8,33 130.7,26.8 125.5,23 132,23"/>
+          <polygon points="186,17 188,23 194.5,23 189.3,26.8 191.2,33 186,29.2 180.8,33 182.7,26.8 177.5,23 184,23"/>
+        </g>
+        <g transform="translate(160, 82)">
+          <ellipse cx="-14" cy="0" rx="26" ry="18" transform="rotate(-28 -14 0)" fill="none" stroke="url(#goldGradClient)" stroke-width="6.5"/>
+          <ellipse cx="14" cy="4" rx="26" ry="18" transform="rotate(22 14 4)" fill="none" stroke="url(#goldGradClient)" stroke-width="6.5"/>
+        </g>
+        <text x="160" y="162" text-anchor="middle" fill="#FFFFFF" font-family="'Cormorant Garamond', Georgia, serif" font-style="italic" font-weight="700" font-size="48">Nova Aliança</text>
+        <text x="160" y="196" text-anchor="middle" fill="url(#goldGradClient)" font-family="'Great Vibes', cursive" font-size="36">Panificadora</text>
+      </svg>
+    `;
+
+    const FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+        <defs>
+          <linearGradient id="bgc" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#420808"/>
+            <stop offset="100%" stop-color="#1E0606"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="400" fill="url(#bgc)"/>
+        <ellipse cx="284" cy="165" rx="34" ry="22" transform="rotate(-25 284 165)" fill="none" stroke="#F5B800" stroke-width="7"/>
+        <ellipse cx="316" cy="169" rx="34" ry="22" transform="rotate(22 316 169)" fill="none" stroke="#FFD24C" stroke-width="7"/>
+        <text x="300" y="272" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="34">Nova Aliança</text>
+        <text x="300" y="305" text-anchor="middle" fill="#F5B800" font-family="sans-serif" font-weight="bold" font-size="14" letter-spacing="3">PANIFICADORA ARTESANAL</text>
+      </svg>
+    `);
+
+    window.applyFallbackImg = (imgEl) => {
+      if (!imgEl || imgEl.dataset.fallbackDone === '1') return;
+      imgEl.dataset.fallbackDone = '1';
+      imgEl.src = FALLBACK_SVG;
+    };
+
+    function safeImgSrc(src) {
+      const s = String(src || '').trim();
+      return s ? s : FALLBACK_SVG;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    // v20.1: escape para string JS dentro de atributo onclick="f('...')".
+    // escapeHtml NÃO serve aqui: &#39; volta a ser ' quando o HTML é lido e
+    // quebra a string JS (ou injeta código) se o id tiver apóstrofo.
+    function escapeJsStr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r');
+    }
+
+    const ID_SEGURO = /^[A-Za-z0-9_-]{1,80}$/;
+
+    // v20.1: sanitiza UM produto vindo de localStorage/Firestore. Sem id
+    // válido, gera id determinístico (posição no catálogo) — nunca aleatório,
+    // para o estoque e o cardápio não perderem o vínculo a cada recarga.
+    // Sem nome, descarta. Duplicados são resolvidos em sanitizarCatalogo.
+    function sanitizarProduto(p, indice) {
+      if (!p || typeof p !== 'object') return null;
+      const nome = String(p.name ?? '').trim();
+      if (!nome) return null;
+      const idBruto = String(p.id ?? '').trim();
+      const id = ID_SEGURO.test(idBruto) ? idBruto : `prod_auto_${indice}`;
+      return {
+        id,
+        name: nome.slice(0, 120),
+        category: String(p.category ?? 'Produtos diversos').slice(0, 60),
+        description: String(p.description ?? '').slice(0, 300),
+        sellMode: ['unit', 'kg', '100g'].includes(p.sellMode) ? p.sellMode : 'unit',
+        price: Number.isFinite(Number(p.price)) ? Math.max(0, Number(p.price)) : 0,
+        avgUnitWeightGrams: Number(p.avgUnitWeightGrams) || 0,
+        available: p.available !== false,
+        barcode: String(p.barcode || '').trim().slice(0, 64),
+        image: safeImgSrc(p.image),
+        variants: Array.isArray(p.variants) ? p.variants.map(v => String(v)).filter(Boolean).slice(0, 20) : [],
+        addons: Array.isArray(p.addons)
+          ? p.addons.filter(a => a && a.name).map(a => ({ name: String(a.name).slice(0, 60), price: Math.max(0, Number(a.price) || 0) })).slice(0, 20)
+          : []
+      };
+    }
+    // v20.1: catálogo sanitizado — fora nulos/sem nome, fora id duplicado
+    // (fica só o primeiro), ids sempre determinísticos.
+    function sanitizarCatalogo(produtos) {
+      const vistos = new Set();
+      const out = [];
+      (produtos || []).forEach((p, i) => {
+        const s = sanitizarProduto(p, i);
+        if (!s) return;
+        if (vistos.has(s.id)) return;
+        vistos.add(s.id);
+        out.push(s);
+      });
+      return out;
+    }
+    function sanitizarCategorias(lista) {
+      const out = [];
+      const vistos = new Set();
+      (lista || []).forEach(c => {
+        const s = String(c ?? '').trim();
+        if (s && !vistos.has(s)) { vistos.add(s); out.push(s); }
+      });
+      return out;
+    }
+    // v20.1: produto cuja categoria não está na lista continua visível — a
+    // categoria dele entra na lista em vez de o produto ficar órfão sem aba.
+    function incluirCategoriasOrfas(categorias, produtos) {
+      const set = new Set(categorias);
+      (produtos || []).forEach(p => {
+        if (p.category && !set.has(p.category)) { set.add(p.category); categorias.push(p.category); }
+      });
+    }
+
+    // v20.1. ARMAZENAMENTO LOCAL — fotos fora da chave do estado (mesmo mapa
+    // do balcão). Uma foto em base64 no estado estourava a cota do navegador
+    // e o pedido salvo localmente se perdia.
+    const IMG_MAP_KEY = 'nova_alianca_produto_imagens_v1';
+    function ehImagemBase64(valor) {
+      return typeof valor === 'string' && valor.startsWith('data:image');
+    }
+    // Só foto de verdade (JPEG/PNG/WebP/GIF) vai para o mapa e para o
+    // orçamento — o SVG de fallback é uma constante e não ocupa espaço.
+    function ehFotoBase64(valor) {
+      return typeof valor === 'string' && /^data:image\/(jpeg|png|webp|gif)/.test(valor);
+    }
+    function carregarMapaImagens() {
+      try {
+        const raw = localStorage.getItem(IMG_MAP_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return obj && typeof obj === 'object' ? obj : {};
+      } catch (e) { return {}; }
+    }
+    function salvarMapaImagens(mapa) {
+      try { localStorage.setItem(IMG_MAP_KEY, JSON.stringify(mapa)); return true; }
+      catch (e) { return false; }
+    }
+    function anexarImagensProdutos(produtos) {
+      const mapa = carregarMapaImagens();
+      return (produtos || []).map(p => {
+        if (!p) return p;
+        if (mapa[p.id]) return { ...p, image: mapa[p.id] };
+        return p;
+      });
+    }
+    // Produtos prontos para persistir: base64 fica no mapa, fora da chave.
+    function produtosSemImagensBase64(produtos) {
+      return (produtos || []).map(p => {
+        if (!p) return p;
+        if (ehFotoBase64(p.image)) return { ...p, image: '' };
+        return p;
+      });
+    }
+
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatGrams(grams) {
+      const n = Number(grams || 0);
+      return n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + ' g';
+    }
+
+    function isWeightMode(mode) {
+      return mode === 'kg' || mode === '100g';
+    }
+
+    function getSellSuffix(mode) {
+      if (mode === 'kg') return '/kg';
+      if (mode === '100g') return '/100g';
+      return '';
+    }
+
+    function calculateRealWeightItemSubtotal(item, actualGrams) {
+      const safeGrams = Math.max(0, Number(actualGrams || 0));
+      const sellMode = (item && item.sellMode) || 'kg';
+      const basePrice = Number((item && (item.basePrice ?? item.unitPrice)) || 0);
+      const divisor = sellMode === '100g' ? 100 : 1000;
+      const addonsUnit = ((item && item.addons) || []).reduce((s, a) => s + Number((a && a.price) || 0), 0);
+      const addonsTotal = addonsUnit * Number(item.qty || 1);
+      return Number((((safeGrams / divisor) * basePrice) + addonsTotal).toFixed(2));
+    }
+
+    function recalculateOrderTotals(order) {
+      let total = 0;
+      let hasUnweighedWeight = false;
+      let hasAnyWeight = false;
+
+      // v20.1: item nulo/malformado não pode derrubar o pedido inteiro — é
+      // descartado aqui (um pedido corrompido travava Meus Pedidos e o KDS).
+      if (order) order.items = (order.items || []).filter(it => it && typeof it === 'object');
+      (order.items || []).forEach(it => {
+        if (isWeightMode(it.sellMode)) {
+          hasAnyWeight = true;
+          if (it.actualWeightGrams !== null && it.actualWeightGrams !== undefined && Number(it.actualWeightGrams) > 0) {
+            const realSub = calculateRealWeightItemSubtotal(it, it.actualWeightGrams);
+            it.finalSubtotal = realSub;
+            total += realSub;
+          } else {
+            hasUnweighedWeight = true;
+            const estSub = Number(it.estimatedSubtotal ?? ((it.unitPrice || 0) * (it.qty || 1)));
+            it.finalSubtotal = null;
+            total += estSub;
+          }
+        } else {
+          const sub = Number((it.unitPrice || 0) * (it.qty || 1));
+          it.finalSubtotal = sub;
+          total += sub;
+        }
+      });
+
+      order.total = Number(total.toFixed(2));
+      order.isEstimated = hasAnyWeight && hasUnweighedWeight;
+      return order.total;
+    }
+
+    // =========================================================================
+    // 2. DEFAULTS, STATE & REAL-TIME SYNC (LOCAL + BROADCAST + FIREBASE)
+    // =========================================================================
+    const ORDER_STATUSES = ['Novo pedido', 'Recebido', 'Em preparação', 'Pronto', 'Entregue', 'Cancelado'];
+
+    const DEFAULT_CATEGORIES = [
+      'Pães', 'Pães especiais', 'Salgados', 'Bolos e tortas', 'Doces e sobremesas',
+      'Sanduíches', 'Cafés', 'Sucos e bebidas', 'Combos e promoções', 'Produtos diversos'
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 'prod_pao_frances',
+        name: 'Pão Francês Quentinho',
+        category: 'Pães',
+        description: 'Casca dourada e crocante com miolo macio. Vendido por kg (peso médio 46,875 g por unidade).',
+        sellMode: 'kg',
+        price: 32.00,
+        avgUnitWeightGrams: 46.875,
+        available: true,
+        image: 'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?auto=format&fit=crop&w=800&q=80',
+        variants: ['Tradicional', 'Na Chapa com Manteiga', 'Com Requeijão na Chapa'],
+        addons: [{ name: 'Manteiga Extra', price: 1.50 }, { name: 'Requeijão Cremoso', price: 2.50 }]
+      },
+      {
+        id: 'prod_pao_queijo',
+        name: 'Pão de Queijo Mineiro',
+        category: 'Pães especiais',
+        description: 'Assado na hora com queijo meia cura selecionado.',
+        sellMode: 'unit',
+        price: 4.50,
+        avgUnitWeightGrams: 0,
+        available: true,
+        image: 'https://images.unsplash.com/photo-1598142982901-df6cec10ae35?auto=format&fit=crop&w=800&q=80',
+        variants: ['Tradicional', 'Recheado com Requeijão'],
+        addons: [{ name: 'Requeijão Cremoso', price: 2.50 }]
+      },
+      {
+        id: 'prod_mussarela_100g',
+        name: 'Mussarela Fatiada na Hora (Porção 100g)',
+        category: 'Produtos diversos',
+        description: 'Fatiada na hora. Cada porção equivale a 100 g estimados antes da pesagem final.',
+        sellMode: '100g',
+        price: 5.90,
+        avgUnitWeightGrams: 100,
+        available: true,
+        image: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?auto=format&fit=crop&w=800&q=80',
+        variants: ['Fatiado Tradicional'],
+        addons: []
+      },
+      {
+        id: 'prod_joelho_presunto',
+        name: 'Joelho de Presunto e Queijo',
+        category: 'Salgados',
+        description: 'Salgado assado fofinho com presunto, mussarela e orégano.',
+        sellMode: 'unit',
+        price: 7.50,
+        avgUnitWeightGrams: 0,
+        available: true,
+        image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=800&q=80',
+        variants: ['Quentinho na Hora'],
+        addons: [{ name: 'Catupiry Cremoso', price: 2.50 }]
+      },
+      {
+        id: 'prod_bolo_cenoura',
+        name: 'Bolo de Cenoura com Calda de Chocolate',
+        category: 'Bolos e tortas',
+        description: 'Fatia macia com calda cremosa de chocolate.',
+        sellMode: 'unit',
+        price: 9.50,
+        avgUnitWeightGrams: 0,
+        available: true,
+        image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80',
+        variants: ['Fatia Individual'],
+        addons: []
+      },
+      {
+        id: 'prod_cafe_leite',
+        name: 'Café com Leite Cremoso',
+        category: 'Cafés',
+        description: 'Café coado na hora com leite vaporizado.',
+        sellMode: 'unit',
+        price: 6.00,
+        avgUnitWeightGrams: 0,
+        available: true,
+        image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
+        variants: ['Médio (200ml)', 'Grande (300ml)'],
+        addons: [{ name: 'Canela em Pó', price: 0.00 }]
+      }
+    ];
+
+    const DEFAULT_TABLES = Array.from({ length: 20 }, (_, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      return { id: `t_${num}`, number: num, label: `Mesa ${num}`, active: true };
+    });
+
+    const STORAGE_KEY = 'nova_alianca_shared_state_v2';
+    const LEGACY_KEYS = ['nova_alianca_shared_state_v1', 'nova_alianca_state_v1'];
+    const MY_ORDERS_KEY = 'nova_alianca_my_order_ids_v1';
+    const CHANNEL_NAME = 'nova_alianca_sync_v2';
+    const CART_KEY = 'nova_alianca_cart_v1';
+    const NOTIFIED_READY_KEY = 'nova_alianca_notified_ready_v1';
+    let isSubmittingOrder = false; // v2: trava contra duplo clique / duplo pedido
+    function loadCart() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+        // v20.1: sacola corrompida (item nulo, qty inválida, adicional nulo)
+        // não pode quebrar o total nem o render — normaliza ou descarta.
+        if (Array.isArray(arr)) state.cart = arr.filter(it => it && it.productId && Number(it.qty) > 0).map(it => ({
+          ...it,
+          productId: String(it.productId),
+          name: String(it.name || ''),
+          qty: Math.max(1, Math.floor(Number(it.qty) || 1)),
+          unitPrice: Number(it.unitPrice) || 0,
+          basePrice: Number(it.basePrice) || 0,
+          sellMode: ['unit', 'kg', '100g'].includes(it.sellMode) ? it.sellMode : 'unit',
+          variant: String(it.variant || ''),
+          notes: String(it.notes || ''),
+          addons: Array.isArray(it.addons) ? it.addons.filter(a => a && a.name).map(a => ({ name: String(a.name), price: Number(a.price) || 0 })) : []
+        }));
+      } catch (e) { state.cart = []; }
+    }
+    function saveCart() {
+      try { localStorage.setItem(CART_KEY, JSON.stringify((state.cart || []).slice(0, 50))); } catch (e) {}
+    }
+
+    // v3 — MESA TRAVADA PELO QR CODE
+    // Regra: escaneou o QR, a mesa trava naquele aparelho. Depois disso o
+    // seletor de mesa é desativado, ?mesa= digitado na URL é ignorado e só
+    // um QR de outra mesa (token diferente) destrava/troca. Cada pessoa usa
+    // o próprio aparelho: a comanda é separada por pessoa (nome + telefone),
+    // não por mesa — os pedidos continuam identificados por myOrderIds.
+    const MESA_LOCK_KEY = 'nova_alianca_mesa_lock_v1';
+    function mesaTokenFor(mesa) { return 'm' + normalizeMesa(mesa); } // token estável por mesa: o QR impresso é sempre o mesmo
+    function tokenToMesa(token) {
+      const m = String(token || '').trim().toLowerCase().match(/^m(\d{1,2})$/);
+      return m ? normalizeMesa(m[1]) : null;
+    }
+    function loadMesaLock() {
+      try {
+        const l = JSON.parse(localStorage.getItem(MESA_LOCK_KEY) || 'null');
+        if (l && l.mesa) return { mesa: normalizeMesa(l.mesa), token: String(l.token || mesaTokenFor(l.mesa)), source: l.source || 'qr' };
+      } catch (e) {}
+      return null;
+    }
+    function saveMesaLock(lock) {
+      try { if (lock) localStorage.setItem(MESA_LOCK_KEY, JSON.stringify(lock)); else localStorage.removeItem(MESA_LOCK_KEY); } catch (e) {}
+    }
+    function isMesaLocked() { return !!loadMesaLock(); }
+    function lockMesa(mesa, token, source) {
+      const lock = { mesa: normalizeMesa(mesa), token: String(token || mesaTokenFor(mesa)), source: source || 'qr', lockedAt: Date.now() };
+      saveMesaLock(lock);
+      return lock;
+    }
+    window.explainChangeMesa = () => {
+      showToast('🔒 Mesa travada pelo QR Code. Para trocar de mesa, escaneie o QR Code da outra mesa.', 'info');
+    };
+
+    function normalizeMesa(raw) {
+      const clean = String(raw || '').trim();
+      if (!clean) return '01';
+      const digitsOnly = clean.replace(/\D/g, '');
+      if (digitsOnly) {
+        const n = Math.min(20, Math.max(1, parseInt(digitsOnly, 10) || 1));
+        return String(n).padStart(2, '0');
+      }
+      return clean.toUpperCase();
+    }
+
+    function detectInitialMesa() {
+      const params = new URLSearchParams(window.location.search);
+      const qrToken = params.get('qr') || params.get('scan') || '';
+      const tokenMesa = qrToken ? tokenToMesa(qrToken) : null;
+      const queryMesa = params.get('mesa') || params.get('table');
+      const lock = loadMesaLock();
+      // v3: QR escaneado tem prioridade e trava a mesa na hora
+      if (qrToken && (tokenMesa || queryMesa)) {
+        const mesa = normalizeMesa(tokenMesa || queryMesa);
+        lockMesa(mesa, qrToken, 'qr');
+        return mesa;
+      }
+      // v3: com a mesa travada, ?mesa= digitado na URL é ignorado
+      if (lock) return lock.mesa;
+      // v3: chegou com ?mesa= (QR antigo já impresso, sem token, ou link) → trava nela
+      if (queryMesa) {
+        const mesa = normalizeMesa(queryMesa);
+        lockMesa(mesa, mesaTokenFor(mesa), 'url');
+        return mesa;
+      }
+      try {
+        const savedMesa = localStorage.getItem('nova_alianca_client_mesa_v1');
+        if (savedMesa) return normalizeMesa(savedMesa);
+      } catch (e) {}
+      return '01';
+    }
+
+    const state = {
+      mesa: detectInitialMesa(),
+      categories: [...DEFAULT_CATEGORIES],
+      products: [...DEFAULT_PRODUCTS],
+      tables: [...DEFAULT_TABLES],
+      orders: [],
+      stock: {}, // v20: cache do estoque (nova_alianca_stock)
+      myOrderIds: [],
+      selectedCategory: 'Todos',
+      cart: [],
+      detailProdId: null,
+      detailQty: 1,
+      detailVariant: '',
+      detailAddons: new Set(),
+      detailNotes: '',
+      editingCartItemId: null // v8 (item 17): linha da sacola em edição no modal
+    };
+
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    function loadMyOrderIds() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || '[]');
+        if (Array.isArray(arr)) state.myOrderIds = arr.filter(id => id !== null && id !== undefined && id !== '').map(String);
+      } catch (e) { state.myOrderIds = []; }
+    }
+
+    function saveMyOrderIds() {
+      try {
+        localStorage.setItem(MY_ORDERS_KEY, JSON.stringify(state.myOrderIds.slice(0, 50)));
+      } catch (e) {}
+    }
+
+    // v20: cache local do estoque (para mostrar "Esgotado" mesmo offline)
+    const STOCK_CACHE_KEY = 'nova_alianca_stock_cache_v1';
+    function carregarCacheEstoque() {
+      try {
+        const raw = localStorage.getItem(STOCK_CACHE_KEY);
+        const obj = raw ? JSON.parse(raw) : null;
+        if (obj && typeof obj === 'object') {
+          state.stock = {};
+          for (const [pid, rec] of Object.entries(obj)) {
+            if (rec && Number.isFinite(Number(rec.qty))) state.stock[pid] = { productId: pid, qty: Number(rec.qty), min: Number(rec.min) || 0, unit: String(rec.unit || 'un'), updatedAt: Number(rec.updatedAt) || 0 };
+          }
+        }
+      } catch (e) { state.stock = {}; }
+    }
+    function salvarCacheEstoque() {
+      try { localStorage.setItem(STOCK_CACHE_KEY, JSON.stringify(state.stock)); } catch (e) { /* ignore */ }
+    }
+
+    function loadSharedState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const k of LEGACY_KEYS) {
+            const old = localStorage.getItem(k);
+            if (old) { raw = old; break; }
+          }
+        }
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.categories)) {
+            const cats = sanitizarCategorias(data.categories);
+            if (cats.length) state.categories = cats;
+          }
+          // v20.1: catálogo vazio é válido (operador excluiu tudo) — não
+          // ressuscita os padrões; produtos sem id ganham id determinístico.
+          if (Array.isArray(data.products)) {
+            state.products = sanitizarCatalogo(data.products);
+            incluirCategoriasOrfas(state.categories, state.products);
+          }
+          // v20.1: fotos inline (v20) migram para o mapa; o estado em memória
+          // continua com a foto anexada.
+          {
+            const mapa = carregarMapaImagens();
+            let mudouMapa = false;
+            state.products.forEach(p => {
+              if (p && ehFotoBase64(p.image) && !mapa[p.id]) { mapa[p.id] = p.image; mudouMapa = true; }
+            });
+            if (mudouMapa) salvarMapaImagens(mapa);
+            state.products = anexarImagensProdutos(state.products);
+          }
+          if (Array.isArray(data.tables) && data.tables.length) {
+            const vistos = new Set();
+            state.tables = data.tables.map((t, idx) => {
+              // v20.1: mesa nula não pode derrubar a carga do estado inteiro
+              const n = normalizeMesa(typeof t === 'string' ? t : (t?.number ?? (idx + 1)));
+              return { id: (t && typeof t === 'object' && t.id) ? String(t.id) : `t_${n}`, number: n, label: (t && typeof t === 'object' && t.label) ? String(t.label) : `Mesa ${n}`, active: !t || t.active !== false };
+            }).filter(t => { if (vistos.has(t.number)) return false; vistos.add(t.number); return true; });
+          }
+          if (Array.isArray(data.orders)) {
+            const byId = new Map(state.orders.filter(o => o && o.id).map(o => [o.id, o]));
+            data.orders.filter(o => o && o.id).forEach(ro => {
+              recalculateOrderTotals(ro);
+              const local = byId.get(ro.id);
+              byId.set(ro.id, local ? { ...local, ...ro } : ro);
+            });
+            state.orders = Array.from(byId.values()).sort((a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0)).slice(0, 200); // v8 (item 22): poda ao ler
+          }
+        }
+      } catch (err) {
+        console.warn('Falha ao ler estado compartilhado:', err);
+      }
+    }
+
+    // v20.1: tira um pedido da cópia local (usado no desfazimento do sem-estoque)
+    function removerPedidoLocal(orderId) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.orders)) {
+          data.orders = data.orders.filter(o => o && o.id !== orderId);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+      } catch (e) {}
+    }
+
+    function persistOrdersToLocal(order) {
+      try {
+        let existing = {};
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) existing = JSON.parse(raw) || {};
+        const ordersList = Array.isArray(existing.orders) ? existing.orders : [...state.orders];
+        const idx = ordersList.findIndex(o => o.id === order.id);
+        if (idx >= 0) ordersList[idx] = order;
+        else ordersList.unshift(order);
+        // v8 (item 22): a cópia local não cresce sem limite — 200 mais recentes,
+        // sempre preservando os pedidos do próprio cliente
+        const myIds = new Set(state.myOrderIds || []);
+        const bySeqDesc = (a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0);
+        const sortedOrders = [...ordersList].sort(bySeqDesc);
+        const prunedOrders = [...sortedOrders.filter(o => myIds.has(o.id)), ...sortedOrders.filter(o => !myIds.has(o.id))].slice(0, 200).sort(bySeqDesc);
+
+        // v20.1: fotos em base64 ficam fora da chave do estado (mapa separado)
+        const produtosParaSalvar = produtosSemImagensBase64(existing.products || state.products);
+        const payload = {
+          categories: existing.categories || state.categories,
+          products: produtosParaSalvar,
+          tables: existing.tables || state.tables,
+          orders: prunedOrders,
+          auditLog: existing.auditLog || [],
+          adminPin: existing.adminPin || '1234',
+          config: existing.config || { baseMenuUrl: window.location.href.split('?')[0] },
+          updatedAt: Date.now()
+        };
+        // v20.1: se a cota estourar, salva só o essencial (meus pedidos +
+        // ativos) em vez de perder o pedido; o pedido continua na fila de
+        // envio, que é uma chave separada e pequena.
+        let salvo = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          salvo = true;
+        } catch (e1) {
+          try {
+            const meus = new Set(state.myOrderIds || []);
+            const essenciais = prunedOrders.filter(o => meus.has(o.id) || (o.status !== 'Entregue' && o.status !== 'Cancelado')).slice(0, 100);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, orders: essenciais, auditLog: [] }));
+            salvo = true;
+            showToast('Armazenamento local quase cheio: salvei só os pedidos ativos. O pedido continua na fila de envio.', 'error');
+          } catch (e2) {
+            console.warn('Falha ao salvar pedido localmente:', e2);
+            showToast('Armazenamento local cheio — o pedido está na fila e será enviado quando houver conexão. Libere espaço no aparelho.', 'error');
+          }
+        }
+        if (salvo && syncChannel) {
+          syncChannel.postMessage({ type: 'SYNC_STATE', updatedAt: payload.updatedAt });
+        }
+      } catch (e) {
+        console.warn('Falha ao salvar pedido localmente:', e);
+      }
+    }
+
+    if (syncChannel) {
+      syncChannel.onmessage = (ev) => {
+        if (ev.data?.type === 'SYNC_STATE') {
+          loadSharedState();
+          renderAll();
+        }
+      };
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === STORAGE_KEY || LEGACY_KEYS.includes(ev.key)) {
+        loadSharedState();
+        renderAll();
+      }
+    });
+
+    // v7 (item 1): indicador de conexão honesto + fila de pedidos pendentes
+    const PENDING_ORDERS_KEY = 'nova_alianca_pending_orders_v1';
+    let clientSyncStatus = 'connecting'; // 'live' | 'offline' | 'error'
+    function setSyncState(status) {
+      clientSyncStatus = status;
+      const dot = document.getElementById('client-sync-dot');
+      const label = document.getElementById('client-sync-label');
+      const banner = document.getElementById('sync-error-banner');
+      if (dot) dot.className = `w-2 h-2 rounded-full inline-block ${status === 'live' ? 'bg-emerald-400' : status === 'error' ? 'bg-red-400' : 'bg-stone-400'}`;
+      if (label) {
+        label.textContent = status === 'live'
+          ? `Firebase ao vivo • ${window.NOVA_ALIANCA_FIREBASE_CONFIG?.projectId || ''}`.trim()
+          : status === 'error'
+            ? 'Falha na sincronização — tentando de novo'
+            : 'Sem conexão — pedidos ficam na fila';
+      }
+      if (banner) banner.classList.toggle('hidden', status === 'live');
+    }
+    function loadPendingOrders() {
+      try { const a = JSON.parse(localStorage.getItem(PENDING_ORDERS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function savePendingOrders(list) {
+      try { localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify((list || []).slice(0, 50))); } catch (e) {}
+    }
+    function queuePendingOrder(order) {
+      const list = loadPendingOrders().filter(o => o.id !== order.id);
+      list.unshift(order);
+      savePendingOrders(list);
+      ensurePendingDelivery();
+      scheduleBridgeRetry();
+    }
+    // v15 (item 1): reenvio periódico enquanto houver pedidos pendentes — o
+    // intervalo para sozinho quando a fila zerar.
+    let pendingRetryTimer = null;
+    function startPendingRetryTimer() {
+      if (pendingRetryTimer) return;
+      pendingRetryTimer = setInterval(() => { flushPendingOrders(); }, 20000);
+    }
+    function stopPendingRetryTimer() {
+      if (pendingRetryTimer) { clearInterval(pendingRetryTimer); pendingRetryTimer = null; }
+    }
+    function ensurePendingDelivery() {
+      if (loadPendingOrders().length) startPendingRetryTimer();
+      else stopPendingRetryTimer();
+    }
+    // v15 (item 1): trava contra reenvios simultâneos; sem ponte, a rota REST
+    // (dentro de pushOrderToFirebase) entrega mesmo assim.
+    let flushingPendingOrders = false;
+    async function flushPendingOrders() {
+      if (flushingPendingOrders) return;
+      const pending = loadPendingOrders();
+      if (!pending.length) { stopPendingRetryTimer(); return; }
+      flushingPendingOrders = true;
+      try {
+        const remaining = [];
+        let sentAny = false;
+        for (const o of pending) {
+          const ok = await pushOrderToFirebase({ ...o, pendingSync: false });
+          if (ok) {
+            sentAny = true;
+            const local = state.orders.find(x => x.id === o.id);
+            if (local) { local.pendingSync = false; persistOrdersToLocal(local); }
+          } else remaining.push(o);
+        }
+        // v15: pedidos que entraram na fila durante este flush não podem se
+        // perder — mescla com o que está gravado agora.
+        const storedNow = loadPendingOrders().filter(o => !pending.some(p => p.id === o.id));
+        savePendingOrders([...remaining, ...storedNow]);
+        if (sentAny) {
+          renderAll();
+          showToast('✅ Pedidos pendentes enviados ao balcão!', 'success');
+        }
+        ensurePendingDelivery();
+      } finally {
+        flushingPendingOrders = false;
+      }
+    }
+    window.addEventListener('online', () => {
+      if (window.__novaAliancaClientFirestore) flushPendingOrders();
+      else initClientFirebaseBridge();
+    });
+    window.addEventListener('offline', () => { setSyncState('offline'); });
+    // v15 (item 1): voltar para a aba também tenta reenviar — em dados móveis
+    // o navegador quase nunca fica "offline" de fato, só lento.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (window.__novaAliancaClientFirestore) flushPendingOrders();
+      else initClientFirebaseBridge();
+    });
+
+    // v15 (item 2): nova tentativa de conexão com pausa crescente — o import
+    // do SDK pode falhar em rede de operadora e a ponte nunca tentava de novo.
+    let bridgeInitInProgress = false;
+    let bridgeRetryTimer = null;
+    let bridgeRetryDelayIdx = 0;
+    const BRIDGE_RETRY_DELAYS = [5000, 15000, 30000];
+    function scheduleBridgeRetry() {
+      if (bridgeRetryTimer || window.__novaAliancaClientFirestore) return;
+      if (!loadPendingOrders().length) return; // só insiste com pedido pendente
+      const delay = BRIDGE_RETRY_DELAYS[Math.min(bridgeRetryDelayIdx, BRIDGE_RETRY_DELAYS.length - 1)];
+      bridgeRetryDelayIdx += 1;
+      bridgeRetryTimer = setTimeout(() => { bridgeRetryTimer = null; initClientFirebaseBridge(); }, delay);
+    }
+    async function initClientFirebaseBridge() {
+      const cfg = window.NOVA_ALIANCA_FIREBASE_CONFIG;
+      if (!cfg || !cfg.projectId || !cfg.apiKey) { setSyncState('offline'); return; }
+      if (bridgeInitInProgress) return;
+      bridgeInitInProgress = true;
+      try {
+        const [{ initializeApp, getApps }, { getFirestore, collection, onSnapshot, doc, setDoc, query, orderBy, limit, runTransaction, getDoc }] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+        ]);
+        const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+        const db = getFirestore(app);
+        window.__novaAliancaClientFirestore = { db, doc, setDoc, runTransaction, getDoc }; // v20: transação p/ baixa de estoque
+
+        onSnapshot(doc(db, 'nova_alianca_config', 'menu'), (snap) => {
+          if (!snap.exists()) return;
+          const remote = snap.data() || {};
+          if (Array.isArray(remote.categories)) {
+            const cats = sanitizarCategorias(remote.categories);
+            if (cats.length) state.categories = cats;
+          }
+          // v20.1: mesmo sanitizador do estado local; catálogo remoto vazio é
+          // válido (tudo excluído some do cliente em vez de ficar o antigo).
+          if (Array.isArray(remote.products)) {
+            state.products = sanitizarCatalogo(remote.products);
+            incluirCategoriasOrfas(state.categories, state.products);
+          }
+          // v20.1: foto que veio da nuvem e não está no mapa entra no mapa.
+          {
+            const mapa = carregarMapaImagens();
+            let mudou = false;
+            state.products.forEach(p => {
+              if (p && ehFotoBase64(p.image) && !mapa[p.id]) { mapa[p.id] = p.image; mudou = true; }
+            });
+            if (mudou) salvarMapaImagens(mapa);
+          }
+          if (Array.isArray(remote.tables) && remote.tables.length) {
+            const vistos = new Set();
+            state.tables = remote.tables.map((t, idx) => {
+              const n = normalizeMesa(typeof t === 'string' ? t : (t?.number ?? (idx + 1)));
+              return { id: (t && typeof t === 'object' && t.id) ? String(t.id) : `t_${n}`, number: n, label: (t && typeof t === 'object' && t.label) ? String(t.label) : `Mesa ${n}`, active: !t || t.active !== false };
+            }).filter(t => { if (vistos.has(t.number)) return false; vistos.add(t.number); return true; });
+          }
+          renderAll();
+        }, (err) => { setSyncState('error'); console.warn('Falha na sincronização do cardápio:', err); });
+
+        // v20: escuta do estoque (um documento por produto em nova_alianca_stock)
+        onSnapshot(collection(db, 'nova_alianca_stock'), (snap) => {
+          const novo = {};
+          snap.forEach(d => {
+            const r = d.data() || {};
+            novo[d.id] = { productId: d.id, qty: Number(r.qty) || 0, min: Number(r.min) || 0, unit: String(r.unit || 'un'), updatedAt: Number(r.updatedAt) || 0 };
+          });
+          state.stock = novo;
+          salvarCacheEstoque();
+          renderAll();
+        }, (err) => { console.warn('Falha na sincronização do estoque:', err); });
+
+        onSnapshot(query(collection(db, 'nova_alianca_orders'), orderBy('createdAt', 'desc'), limit(200)), (snap) => {
+          const byId = new Map(state.orders.filter(o => o && o.id).map(o => [o.id, o]));
+          snap.forEach(d => {
+            const ro = { id: d.id, ...d.data() };
+            recalculateOrderTotals(ro);
+            const prev = byId.get(ro.id);
+            byId.set(ro.id, prev ? { ...prev, ...ro } : ro);
+          });
+          state.orders = Array.from(byId.values()).sort((a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0)).slice(0, 200); // v2: poda — não acumular histórico infinito
+          if (clientSyncStatus !== 'live') setSyncState('live');
+          renderAll();
+        }, (err) => { setSyncState('error'); console.warn('Falha na sincronização dos pedidos:', err); });
+
+        setSyncState('live');
+        bridgeInitInProgress = false;
+        bridgeRetryDelayIdx = 0;
+        if (bridgeRetryTimer) { clearTimeout(bridgeRetryTimer); bridgeRetryTimer = null; }
+        flushPendingOrders();
+      } catch (err) {
+        bridgeInitInProgress = false;
+        console.debug('Firebase cliente opcional indisponível:', err);
+        setSyncState('offline');
+        scheduleBridgeRetry();
+      }
+    }
+
+    // v15 (item 3): conversor para o formato de campos da API REST do Firestore.
+    function toFirestoreValue(v) {
+      if (v === null || v === undefined) return { nullValue: null };
+      if (typeof v === 'string') return { stringValue: v };
+      if (typeof v === 'boolean') return { booleanValue: v };
+      if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+      if (Array.isArray(v)) return { arrayValue: { values: v.map(toFirestoreValue) } };
+      if (typeof v === 'object') {
+        const fields = {};
+        for (const k of Object.keys(v)) fields[k] = toFirestoreValue(v[k]);
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(v) };
+    }
+    function toFirestoreFields(obj) {
+      const fields = {};
+      for (const k of Object.keys(obj || {})) fields[k] = toFirestoreValue(obj[k]);
+      return fields;
+    }
+    // v15 (item 3): rota alternativa via REST — fetch POST comum, sem SDK e sem
+    // conexão contínua (o que mais trava em rede de operadora). Mesmo ID de
+    // documento do pedido, para não duplicar. 409 = o documento já existe (a
+    // escrita pelo SDK chegou depois do tempo limite): conta como enviado.
+    async function pushOrderToFirebaseViaRest(order) {
+      const cfg = window.NOVA_ALIANCA_FIREBASE_CONFIG;
+      if (!cfg || !cfg.projectId || !cfg.apiKey || !order?.id) return false;
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/nova_alianca_orders?documentId=${encodeURIComponent(order.id)}&key=${encodeURIComponent(cfg.apiKey)}`;
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 20000);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: toFirestoreFields(order) }),
+          ...(ctrl ? { signal: ctrl.signal } : {})
+        });
+        return res.ok || res.status === 409;
+      } catch (e) { return false; }
+      finally { clearTimeout(timer); }
+    }
+    // =========================================================================
+    // v20. ESTOQUE NO CLIENTE — só leitura; a baixa é transacional no envio
+    // (enviarPedidoComBaixaEstoque). Sem ponte/estoque conhecido, vende normal.
+    // =========================================================================
+    function estoqueClienteControlado(productId) {
+      return Boolean(state.stock && state.stock[productId]);
+    }
+    function estoqueClienteDisponivel(productId) {
+      if (!estoqueClienteControlado(productId)) return Infinity;
+      return Math.max(0, Number(state.stock[productId].qty) || 0);
+    }
+    // Quantidade em UNIDADES por produto (itens por peso baixam por unidade,
+    // nunca por gramas — it.qty já é o nº de unidades/porções).
+    function agregarItensEstoqueCliente(order) {
+      const mapa = {};
+      (order?.items || []).forEach(it => {
+        const pid = it?.productId || it?.id;
+        if (!pid) return;
+        const qtd = Math.max(0, Math.floor(Number(it.qty) || 0));
+        if (qtd > 0) mapa[pid] = (mapa[pid] || 0) + qtd;
+      });
+      return mapa;
+    }
+    function verificarEstoqueCarrinho() {
+      const agregado = agregarItensEstoqueCliente({ items: state.cart });
+      const faltas = [];
+      for (const [pid, qtd] of Object.entries(agregado)) {
+        if (!estoqueClienteControlado(pid)) continue;
+        const disp = estoqueClienteDisponivel(pid);
+        if (disp < qtd) {
+          const prod = state.products.find(p => p.id === pid);
+          faltas.push({ productId: pid, name: prod?.name || pid, disponivel: disp, pedido: qtd });
+        }
+      }
+      return faltas;
+    }
+    // Envia o pedido baixando o estoque em transação (atômico: ou baixa tudo
+    // e grava o pedido com stockBaixado, ou nada). Sem ponte ou com falha de
+    // rede/permissão, envia normal e marca stockPendente — o balcão baixa.
+    async function enviarPedidoComBaixaEstoque(order) {
+      const bridge = window.__novaAliancaClientFirestore;
+      const itens = agregarItensEstoqueCliente(order);
+      const controlados = Object.keys(itens).filter(pid => estoqueClienteControlado(pid));
+      if (bridge && bridge.runTransaction && controlados.length) {
+        try {
+          const novos = {};
+          await bridge.runTransaction(bridge.db, async (tx) => {
+            for (const pid of controlados) {
+              const ref = bridge.doc(bridge.db, 'nova_alianca_stock', pid);
+              const snap = await tx.get(ref);
+              const atual = snap.exists() ? (Number(snap.data().qty) || 0) : estoqueClienteDisponivel(pid);
+              if (atual < itens[pid]) throw new Error('estoque-insuficiente:' + pid);
+              novos[pid] = atual - itens[pid];
+            }
+            for (const pid of controlados) tx.set(bridge.doc(bridge.db, 'nova_alianca_stock', pid), { productId: pid, qty: novos[pid], updatedAt: Date.now() }, { merge: true });
+            tx.set(bridge.doc(bridge.db, 'nova_alianca_orders', order.id), { ...JSON.parse(JSON.stringify(order)), stockBaixado: true, updatedAt: Date.now() }, { merge: true });
+          });
+          order.stockBaixado = true;
+          controlados.forEach(pid => { if (state.stock[pid]) state.stock[pid].qty = novos[pid]; });
+          salvarCacheEstoque();
+          return { sent: true };
+        } catch (err) {
+          if (String(err?.message || '').includes('estoque-insuficiente')) return { sent: false, code: 'sem-estoque' };
+          // rede/permissão: cai para o envio normal com marca de pendência
+        }
+      }
+      order.stockPendente = controlados.length > 0;
+      const sent = await pushOrderToFirebase(order);
+      return { sent, code: sent ? undefined : 'sem-conexao' };
+    }
+
+    // v7 (item 1) + v15 (itens 3 e 4): retorna true só quando a escrita foi
+    // confirmada (SDK ou REST); false quando falha. Tempo limite do SDK: 25 s.
+    async function pushOrderToFirebase(order) {
+      if (!order?.id) return false;
+      const bridge = window.__novaAliancaClientFirestore;
+      if (bridge) {
+        try {
+          await Promise.race([
+            bridge.setDoc(bridge.doc(bridge.db, 'nova_alianca_orders', order.id), order, { merge: true }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 25000))
+          ]);
+          return true;
+        } catch (e) { /* cai para a rota REST abaixo */ }
+      }
+      return pushOrderToFirebaseViaRest(order);
+    }
+    // v15 (item 5): botão "Tentar enviar agora" no pedido pendente.
+    let retryingOrderIds = new Set();
+    window.retrySendOrder = async (orderId) => {
+      if (!orderId || retryingOrderIds.has(orderId)) return;
+      const order = state.orders.find(o => o.id === orderId) || loadPendingOrders().find(o => o.id === orderId);
+      if (!order) return;
+      retryingOrderIds.add(orderId);
+      try {
+        showToast('🔄 Tentando enviar agora…', 'info');
+        const ok = await pushOrderToFirebase({ ...order, pendingSync: false });
+        if (ok) {
+          const local = state.orders.find(o => o.id === orderId);
+          if (local) { local.pendingSync = false; persistOrdersToLocal(local); }
+          savePendingOrders(loadPendingOrders().filter(o => o.id !== orderId));
+          renderAll();
+          showToast(`✅ Pedido #${order.orderNumber} enviado ao balcão!`, 'success');
+          ensurePendingDelivery();
+        } else {
+          showToast('Ainda sem conexão — tentaremos de novo sozinho.', 'error');
+        }
+      } finally {
+        retryingOrderIds.delete(orderId);
+      }
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const map = {
+        gold: 'bg-burgundy-950 text-gold-400 border-gold-500',
+        success: 'bg-emerald-950 text-emerald-200 border-emerald-500',
+        error: 'bg-red-950 text-red-200 border-red-500',
+        info: 'bg-surface-elevatedDark text-white border-white/20'
+      };
+      el.className = `pointer-events-auto p-3.5 rounded-2xl border shadow-2xl text-xs font-bold flex items-center justify-between gap-3 animate-slide-up ${map[type] || map.info}`;
+      el.innerHTML = `<span>${escapeHtml(msg)}</span><button type="button" onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100">✕</button>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    // v10: modo escuro automático — segue o aparelho enquanto não houver escolha manual salva.
+    function __novaAliancaThemeFollowSystem() {
+      try {
+        var s = localStorage.getItem('nova_alianca_theme_v1');
+        return s !== 'dark' && s !== 'light';
+      } catch (e) { return false; }
+    }
+    function __novaAliancaAnimateThemeChange() {
+      var root = document.documentElement;
+      root.classList.add('theme-animating');
+      clearTimeout(window.__novaAliancaThemeAnimTimer);
+      window.__novaAliancaThemeAnimTimer = setTimeout(function () { root.classList.remove('theme-animating'); }, 350);
+    }
+    (function __novaAliancaSetupAutoTheme() {
+      var mq = (window.matchMedia) ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      if (!mq) return;
+      var onSystemThemeChange = function () {
+        if (__novaAliancaThemeFollowSystem()) {
+          __novaAliancaAnimateThemeChange();
+          document.documentElement.classList.toggle('dark', mq.matches);
+        }
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onSystemThemeChange);
+      else if (mq.addListener) mq.addListener(onSystemThemeChange);
+    })();
+
+    window.toggleTheme = () => {
+      __novaAliancaAnimateThemeChange();
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('nova_alianca_theme_v1', isDark ? 'dark' : 'light'); } catch (e) {}
+    };
+
+    // =========================================================================
+    // 3. TABLE SELECTION & MENU RENDERING
+    // =========================================================================
+    window.onClientMesaChange = (val) => {
+      if (isMesaLocked()) {
+        renderMesaHeader(); // devolve o seletor para a mesa travada
+        showToast('🔒 Mesa travada pelo QR Code. Para trocar de mesa, escaneie o QR Code da outra mesa.', 'error');
+        return;
+      }
+      state.mesa = normalizeMesa(val);
+      try { localStorage.setItem('nova_alianca_client_mesa_v1', state.mesa); } catch (e) {}
+      lockMesa(state.mesa, mesaTokenFor(state.mesa), 'manual'); // v3: escolheu a mesa sem QR? Travou nela.
+      renderMesaHeader();
+      renderMyOrdersBadge();
+      showToast(`Mesa ${state.mesa} confirmada e travada. Para trocar, escaneie outro QR.`, 'info');
+    };
+
+    function renderMesaHeader() {
+      const locked = isMesaLocked();
+      const sel = document.getElementById('client-mesa-select');
+      if (sel) {
+        sel.value = state.mesa;
+        sel.disabled = locked;
+        sel.title = locked ? 'Mesa travada pelo QR Code — escaneie o QR de outra mesa para trocar' : 'Escolha sua mesa';
+      }
+      const _hmp = document.getElementById('header-mesa-pill'); if (_hmp) _hmp.textContent = `${locked ? '🔒 ' : ''}MESA ${state.mesa}`;
+      const _cmm = document.getElementById('cart-modal-mesa'); if (_cmm) _cmm.textContent = `MESA ${state.mesa}`;
+
+      const tbl = state.tables.find(t => normalizeMesa(t.number) === state.mesa);
+      const isActive = tbl ? tbl.active !== false : true;
+      document.getElementById('table-inactive-banner')?.classList.toggle('hidden', isActive);
+      // v7 (item 7): sem trava de QR, avisa que é preciso escanear antes de pedir
+      document.getElementById('no-qr-banner')?.classList.toggle('hidden', locked);
+      // v7 (item 8): mesa inativa desabilita o envio (a trava de duplo envio continua valendo)
+      const _sb = document.getElementById('submit-order-btn');
+      if (_sb) _sb.disabled = !isActive || isSubmittingOrder;
+      const hint = document.getElementById('client-mesa-status-hint');
+      if (hint) {
+        hint.textContent = !isActive ? 'Mesa inativa no momento' : locked ? '🔒 Mesa travada pelo QR Code' : 'Mesa ativa — escolha e ela será travada';
+        hint.className = `text-[11px] font-semibold ${!isActive ? 'text-red-300' : locked ? 'text-gold-400' : 'text-emerald-300'}`;
+      }
+    }
+
+    function renderCategoryTabs() {
+      const bar = document.getElementById('category-tabs-bar');
+      const tabs = ['Todos', ...state.categories];
+      bar.innerHTML = tabs.map(cat => {
+        const active = state.selectedCategory === cat;
+        return `
+          <button type="button" data-category="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+            active
+              ? 'bg-burgundy-900 text-gold-400 border border-gold-500/50 shadow'
+              : 'bg-stone-100 dark:bg-surface-elevatedDark text-stone-600 dark:text-stone-300 hover:border-gold-500/40 border border-transparent'
+          }">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectCategory = (cat) => {
+      state.selectedCategory = cat;
+      renderCategoryTabs();
+      renderMenu();
+    };
+
+    // v8 (item 16): debounce da busca — não reconstrói a grade do cardápio a cada tecla
+    let menuSearchTimer = null;
+    function debouncedMenuSearch() {
+      if (menuSearchTimer) clearTimeout(menuSearchTimer);
+      menuSearchTimer = setTimeout(renderMenu, 180);
+    }
+
+    function renderMenu() {
+      renderCategoryTabs();
+      const q = (document.getElementById('menu-search-input')?.value || '').trim().toLowerCase();
+      const availableProducts = state.products.filter(p => p.available !== false);
+      const filtered = availableProducts.filter(p => {
+        const catOk = state.selectedCategory === 'Todos' || p.category === state.selectedCategory;
+        const qOk = !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+
+      document.getElementById('menu-visible-count').textContent = filtered.length;
+      const grid = document.getElementById('menu-products-grid');
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 bg-surface-cardLight dark:bg-surface-cardDark rounded-3xl border border-stone-200 dark:border-white/10">
+            <p class="font-bold text-sm">Nenhum produto encontrado</p>
+            <p class="text-xs text-stone-500 mt-1">Tente outra categoria ou termo de busca.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const isW = isWeightMode(p.sellMode);
+        const avgG = Number(p.avgUnitWeightGrams || (p.sellMode === '100g' ? 100 : 50));
+        const estUnitPrice = isW ? (avgG / (p.sellMode === '100g' ? 100 : 1000)) * p.price : p.price;
+        // v20: estoque — "Esgotado" ou "Só X restantes" quando controlado
+        const controlado = estoqueClienteControlado(p.id);
+        const disp = estoqueClienteDisponivel(p.id);
+        const esgotado = controlado && disp <= 0;
+
+        return `
+          <article class="bg-surface-cardLight dark:bg-surface-cardDark rounded-2xl border border-stone-200 dark:border-white/10 shadow-sm hover:border-gold-500/50 transition overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="relative h-44 bg-burgundy-950">
+                <img src="${escapeHtml(safeImgSrc(p.image))}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="window.applyFallbackImg && window.applyFallbackImg(this)" class="w-full h-full object-cover" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-gold-400 text-[10px] font-extrabold uppercase">${escapeHtml(p.category)}</span>
+                ${isW ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-amber-400 text-burgundy-950 text-[10px] font-extrabold">⚖️ Por Peso</span>` : ''}
+                ${esgotado ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-red-600 text-white text-[10px] font-extrabold">ESGOTADO</span>` : (controlado && disp <= 5 ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-amber-400 text-burgundy-950 text-[10px] font-extrabold">Só ${disp} restante${disp === 1 ? '' : 's'}</span>` : '')}
+              </div>
+              <div class="p-4 space-y-1.5">
+                <h3 class="font-bold text-sm sm:text-base leading-snug">${escapeHtml(p.name)}</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">${escapeHtml(p.description || '')}</p>
+              </div>
+            </div>
+
+            <div class="p-4 pt-2 flex items-end justify-between gap-3 border-t border-stone-100 dark:border-white/5">
+              <div>
+                <div class="font-mono font-extrabold text-base text-burgundy-900 dark:text-gold-400">
+                  ${formatBRL(p.price)}<span class="text-xs font-bold">${getSellSuffix(p.sellMode)}</span>
+                </div>
+                ${isW ? `<div class="text-[11px] font-mono text-stone-500">1 un (~${formatGrams(avgG)}) ≈ ${formatBRL(estUnitPrice)}</div>` : ''}
+              </div>
+              <button type="button" data-product-id="${escapeHtml(p.id)}" ${esgotado ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl ${esgotado ? 'bg-stone-400 text-white cursor-not-allowed' : 'bg-burgundy-900 hover:bg-burgundy-700 text-gold-400'} font-extrabold text-xs shadow transition shrink-0">
+                ${esgotado ? 'Esgotado' : 'Escolher'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. PRODUCT DETAIL MODAL & CART MANAGEMENT
+    // =========================================================================
+    function computeDetailItemPricing(prod) {
+      const qty = Math.max(1, Number(state.detailQty || 1));
+      const isW = isWeightMode(prod.sellMode);
+      const addonsSelected = (prod.addons || []).filter(a => state.detailAddons.has(a.name));
+      const addonsUnit = addonsSelected.reduce((s, a) => s + Number(a.price || 0), 0);
+
+      if (isW) {
+        const avgG = Number(prod.avgUnitWeightGrams || (prod.sellMode === '100g' ? 100 : 50));
+        const estGrams = Number((qty * avgG).toFixed(3));
+        const divisor = prod.sellMode === '100g' ? 100 : 1000;
+        const baseSubtotal = (estGrams / divisor) * Number(prod.price || 0);
+        const subtotal = Number((baseSubtotal + (addonsUnit * qty)).toFixed(2));
+        return {
+          qty,
+          isW: true,
+          unitPrice: Number((subtotal / qty).toFixed(2)),
+          estimatedWeightGrams: estGrams,
+          subtotal,
+          addonsSelected
+        };
+      }
+
+      const unitPrice = Number((Number(prod.price || 0) + addonsUnit).toFixed(2));
+      return {
+        qty,
+        isW: false,
+        unitPrice,
+        estimatedWeightGrams: 0,
+        subtotal: Number((unitPrice * qty).toFixed(2)),
+        addonsSelected
+      };
+    }
+
+    window.openProductDetailModal = (prodId) => {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return;
+      state.detailProdId = prod.id;
+      state.detailQty = 1;
+      state.detailVariant = (prod.variants && prod.variants[0]) ? prod.variants[0] : '';
+      state.detailAddons = new Set();
+      state.detailNotes = '';
+
+      const img = document.getElementById('detail-prod-img');
+      img.dataset.fallbackDone = '0';
+      img.src = safeImgSrc(prod.image);
+
+      state.editingCartItemId = null;
+      renderDetailModalBody(prod);
+      const modal = document.getElementById('modal-product-detail');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const btn = document.getElementById('detail-confirm-btn');
+      if (btn) btn.textContent = '➕ Adicionar à Sacola';
+      syncBodyScrollLock();
+      focusModalFirst('modal-product-detail');
+    };
+
+    function renderDetailModalBody(prod) {
+      const pr = computeDetailItemPricing(prod);
+      document.getElementById('detail-prod-subtotal').textContent = `${pr.isW ? '~ ' : ''}${formatBRL(pr.subtotal)}`;
+
+      document.getElementById('detail-prod-body').innerHTML = `
+        <div>
+          <h3 class="font-bold text-lg">${escapeHtml(prod.name)}</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">${escapeHtml(prod.description || '')}</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-stone-100 dark:bg-surface-elevatedDark flex items-center justify-between gap-3">
+          <div>
+            <div class="font-extrabold text-xs">${pr.isW ? 'Quantidade de porções / unidades' : 'Quantidade'}</div>
+            ${pr.isW ? `<div class="text-[11px] font-mono text-amber-700 dark:text-gold-400">Peso estimado: ${formatGrams(pr.estimatedWeightGrams)}</div>` : ''}
+            ${estoqueClienteControlado(prod.id) ? `<div class="text-[11px] font-mono ${estoqueClienteDisponivel(prod.id) <= 0 ? 'text-red-600' : 'text-stone-500'}">Estoque: ${estoqueClienteDisponivel(prod.id)} ${state.stock[prod.id]?.unit || 'un'} disponível(is)</div>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepDetailQty(-1)" class="w-8 h-8 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">-</button>
+            <span class="font-mono font-extrabold text-sm w-8 text-center">${pr.qty}</span>
+            <button type="button" onclick="stepDetailQty(1)" class="w-8 h-8 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">+</button>
+          </div>
+        </div>
+
+        ${(prod.variants && prod.variants.length) ? `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold uppercase text-stone-500">Opção / Preparo</div>
+            <div class="flex flex-wrap gap-2">
+              ${prod.variants.map(v => {
+                const active = state.detailVariant === v;
+                return `<button type="button" data-variant="${escapeHtml(v)}" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${active ? 'bg-burgundy-900 text-gold-400 border-gold-500' : 'bg-stone-100 dark:bg-surface-elevatedDark border-stone-200 dark:border-white/10'}">${escapeHtml(v)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${(prod.addons && prod.addons.length) ? `
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold uppercase text-stone-500">Adicionais</div>
+            <div class="space-y-1.5">
+              ${prod.addons.map(a => {
+                const checked = state.detailAddons.has(a.name);
+                return `
+                  <label class="flex items-center justify-between p-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-200 dark:border-white/10 cursor-pointer">
+                    <span class="flex items-center gap-2 font-bold text-xs">
+                      <input type="checkbox" ${checked ? 'checked' : ''} data-addon="${escapeHtml(a.name)}" class="accent-gold-500 w-4 h-4 rounded" />
+                      <span>${escapeHtml(a.name)}</span>
+                    </span>
+                    <span class="font-mono font-bold text-gold-600 dark:text-gold-400">+ ${formatBRL(a.price)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div>
+          <label for="detail-item-notes" class="block text-[11px] font-extrabold uppercase text-stone-500 mb-1">Observações do Item</label>
+          <input id="detail-item-notes" type="text" value="${escapeHtml(state.detailNotes)}" oninput="state.detailNotes = this.value" placeholder="Ex: Bem tostado, sem cebola..." class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10 text-xs" />
+        </div>
+      `;
+    }
+
+    window.stepDetailQty = (delta) => {
+      const prod = state.products.find(p => p.id === state.detailProdId);
+      if (!prod) return;
+      const next = Math.max(1, Number(state.detailQty || 1) + Number(delta || 0));
+      // v20: não passa do estoque disponível quando o controle está ativo
+      if (estoqueClienteControlado(prod.id) && next > estoqueClienteDisponivel(prod.id)) {
+        state.detailQty = Math.max(1, estoqueClienteDisponivel(prod.id));
+        showToast(`Só há ${estoqueClienteDisponivel(prod.id)} unidade(s) de "${prod.name}" em estoque.`, 'error');
+      } else {
+        state.detailQty = next;
+      }
+      renderDetailModalBody(prod);
+    };
+
+    window.selectDetailVariant = (v) => {
+      const prod = state.products.find(p => p.id === state.detailProdId);
+      if (!prod) return;
+      state.detailVariant = v;
+      renderDetailModalBody(prod);
+    };
+
+    window.toggleDetailAddon = (name) => {
+      const prod = state.products.find(p => p.id === state.detailProdId);
+      if (!prod) return;
+      if (state.detailAddons.has(name)) state.detailAddons.delete(name);
+      else state.detailAddons.add(name);
+      renderDetailModalBody(prod);
+    };
+
+    window.closeProductDetailModal = () => {
+      const modal = document.getElementById('modal-product-detail');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.detailProdId = null;
+      state.editingCartItemId = null;
+      syncBodyScrollLock();
+      restoreFocusAfterModal();
+    };
+
+    // v8 (item 17): linhas idênticas da sacola se mesclam (mesmo produto,
+    // variante, adicionais e observações) em vez de duplicar
+    function cartItemKey(it) {
+      const addons = (it.addons || []).map(a => (a && a.name) || '').sort().join('|');
+      return `${it.productId}|${it.variant || ''}|${addons}|${(it.notes || '').trim()}`;
+    }
+    function recomputeCartItemTotals(it) {
+      const qty = Math.max(1, Number(it.qty || 1));
+      it.qty = qty;
+      const isW = isWeightMode(it.sellMode);
+      const addonsUnit = (it.addons || []).reduce((s, a) => s + Number((a && a.price) || 0), 0);
+      if (isW) {
+        const avgG = Number(it.avgUnitWeightGrams || (it.sellMode === '100g' ? 100 : 50));
+        it.estimatedWeightGrams = Number((qty * avgG).toFixed(3));
+        const divisor = it.sellMode === '100g' ? 100 : 1000;
+        const subtotal = Number((((it.estimatedWeightGrams / divisor) * Number(it.basePrice || 0)) + (addonsUnit * qty)).toFixed(2));
+        it.estimatedSubtotal = subtotal;
+        it.unitPrice = Number((subtotal / qty).toFixed(2));
+        it.finalSubtotal = null;
+      } else {
+        it.estimatedWeightGrams = 0;
+        it.estimatedSubtotal = Number((Number(it.unitPrice || 0) * qty).toFixed(2));
+        it.finalSubtotal = it.estimatedSubtotal;
+      }
+      return it;
+    }
+    function addCartItemMerged(item) {
+      const key = cartItemKey(item);
+      const existing = state.cart.find(it => cartItemKey(it) === key);
+      if (existing) {
+        existing.qty = Math.max(1, Number(existing.qty || 1) + Number(item.qty || 1));
+        recomputeCartItemTotals(existing);
+        return 'merged';
+      }
+      state.cart.push(item);
+      return 'added';
+    }
+    window.stepCartItemQty = (idx, delta) => {
+      const it = state.cart[idx];
+      if (!it) return;
+      const next = Number(it.qty || 1) + Number(delta || 0);
+      // v20.1: o + da sacola respeita o estoque (mesma regra do modal)
+      if (delta > 0 && estoqueClienteControlado(it.productId)) {
+        const emSacola = state.cart.filter(x => x.productId === it.productId).reduce((s, x) => s + (Number(x.qty) || 0), 0);
+        if (emSacola + delta > estoqueClienteDisponivel(it.productId)) {
+          showToast(`Só há ${estoqueClienteDisponivel(it.productId)} unidade(s) em estoque.`, 'error');
+          return;
+        }
+      }
+      if (next <= 0) {
+        removeCartItem(idx);
+        return;
+      }
+      it.qty = next;
+      recomputeCartItemTotals(it);
+      saveCart();
+      renderCartBadges();
+      renderCartDrawer();
+    };
+    window.editCartItem = (idx) => {
+      const it = state.cart[idx];
+      if (!it) return;
+      const prod = state.products.find(p => p.id === it.productId);
+      if (!prod) { showToast('Produto não encontrado no cardápio.', 'error'); return; }
+      state.detailProdId = prod.id;
+      state.detailQty = Math.max(1, Number(it.qty || 1));
+      state.detailVariant = it.variant || '';
+      state.detailAddons = new Set((it.addons || []).map(a => a.name));
+      state.detailNotes = it.notes || '';
+      state.editingCartItemId = it.cartItemId;
+      closeCartDrawer();
+      const img = document.getElementById('detail-prod-img');
+      if (img) { img.dataset.fallbackDone = '0'; img.src = safeImgSrc(prod.image); }
+      renderDetailModalBody(prod);
+      const modal = document.getElementById('modal-product-detail');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const btn = document.getElementById('detail-confirm-btn');
+      if (btn) btn.textContent = '💾 Salvar alterações';
+      syncBodyScrollLock();
+      focusModalFirst('modal-product-detail');
+    };
+
+    window.confirmAddProductToCart = () => {
+      const prod = state.products.find(p => p.id === state.detailProdId);
+      if (!prod) return;
+      const pr = computeDetailItemPricing(prod);
+      // v20.1: a sacola não pode passar do estoque — a mesclagem com linha
+      // idêntica e o + da sacola deixavam passar (só o envio barrava).
+      if (estoqueClienteControlado(prod.id)) {
+        const emSacola = state.cart.filter(it => it.productId === prod.id).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        const editandoQty = state.editingCartItemId ? (Number((state.cart.find(it => it.cartItemId === state.editingCartItemId) || {}).qty) || 0) : 0;
+        if (emSacola - editandoQty + pr.qty > estoqueClienteDisponivel(prod.id)) {
+          showToast(`Só há ${estoqueClienteDisponivel(prod.id)} unidade(s) de "${prod.name}" em estoque.`, 'error');
+          return;
+        }
+      }
+      const notes = (document.getElementById('detail-item-notes')?.value ?? state.detailNotes ?? '').trim();
+
+      const newItem = {
+        cartItemId: `ci_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        productId: prod.id,
+        name: prod.name,
+        sellMode: prod.sellMode || 'unit',
+        basePrice: Number(prod.price || 0),
+        avgUnitWeightGrams: Number(prod.avgUnitWeightGrams || 0),
+        qty: pr.qty,
+        unitPrice: pr.unitPrice,
+        variant: state.detailVariant || '',
+        addons: pr.addonsSelected.map(a => ({ name: a.name, price: Number(a.price || 0) })),
+        estimatedWeightGrams: pr.estimatedWeightGrams,
+        actualWeightGrams: null,
+        estimatedSubtotal: pr.subtotal,
+        finalSubtotal: pr.isW ? null : pr.subtotal,
+        notes
+      };
+
+      // v8 (item 17): editando uma linha da sacola, atualiza ela no lugar;
+      // adicionando, mescla com linha idêntica em vez de duplicar
+      if (state.editingCartItemId) {
+        const editIdx = state.cart.findIndex(it => it.cartItemId === state.editingCartItemId);
+        if (editIdx >= 0) state.cart[editIdx] = { ...newItem, cartItemId: state.editingCartItemId };
+        else addCartItemMerged(newItem);
+        state.editingCartItemId = null;
+        saveCart();
+        closeProductDetailModal();
+        renderCartBadges();
+        showToast('Item atualizado na sacola!', 'success');
+        return;
+      }
+      const merged = addCartItemMerged(newItem);
+
+      saveCart();
+      closeProductDetailModal();
+      renderCartBadges();
+      showToast(merged === 'merged' ? `Quantidade de ${prod.name} atualizada na sacola!` : `${prod.name} adicionado à sacola!`, 'success');
+    };
+
+    function getCartTotals() {
+      let count = 0;
+      let total = 0;
+      let hasWeight = false;
+      state.cart.forEach(it => {
+        count += Number(it.qty || 1);
+        total += Number(it.estimatedSubtotal ?? ((it.unitPrice || 0) * (it.qty || 1)));
+        if (isWeightMode(it.sellMode)) hasWeight = true;
+      });
+      return { count, total: Number(total.toFixed(2)), hasWeight };
+    }
+
+    function renderCartBadges() {
+      const { count, total, hasWeight } = getCartTotals();
+      document.getElementById('cart-badge-count').textContent = count;
+      document.getElementById('cart-header-total').textContent = formatBRL(total);
+      document.getElementById('floating-cart-qty').textContent = count;
+      document.getElementById('floating-cart-total').textContent = `${hasWeight ? '~ ' : ''}${formatBRL(total)}`;
+      document.getElementById('floating-cart-bar').classList.toggle('hidden', count === 0);
+    }
+
+    window.openCartDrawer = () => {
+      renderCartDrawer();
+      const modal = document.getElementById('modal-cart');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBodyScrollLock();
+      focusModalFirst('modal-cart');
+    };
+
+    window.closeCartDrawer = () => {
+      const modal = document.getElementById('modal-cart');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncBodyScrollLock();
+      restoreFocusAfterModal();
+    };
+
+    function renderCartDrawer() {
+      document.getElementById('cart-modal-mesa').textContent = `MESA ${state.mesa}`;
+      const list = document.getElementById('cart-items-list');
+      const { total, hasWeight } = getCartTotals();
+      document.getElementById('cart-weight-notice').classList.toggle('hidden', !hasWeight);
+      document.getElementById('cart-total-label').textContent = hasWeight ? 'Total Estimado' : 'Total do Pedido';
+      document.getElementById('cart-checkout-total').textContent = `${hasWeight ? '~ ' : ''}${formatBRL(total)}`;
+
+      if (!state.cart.length) {
+        list.innerHTML = `<div class="text-center py-8 text-stone-500 font-semibold">Sua sacola está vazia. Escolha itens no cardápio.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.cart.map((it, idx) => {
+        const isW = isWeightMode(it.sellMode);
+        const sub = Number(it.estimatedSubtotal ?? ((it.unitPrice || 0) * (it.qty || 1)));
+        return `
+          <div class="p-3 rounded-2xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-200 dark:border-white/10 flex items-start justify-between gap-3">
+            <div class="space-y-0.5 cursor-pointer" data-edit-cart-idx="${idx}" title="Toque para editar este item">
+              <div class="font-bold text-xs sm:text-sm">${escapeHtml(it.qty)}x ${escapeHtml(it.name)}</div>
+              ${it.variant ? `<div class="text-[11px] text-stone-500">Opção: ${escapeHtml(it.variant)}</div>` : ''}
+              ${it.addons && it.addons.length ? `<div class="text-[11px] text-gold-600 dark:text-gold-400">+ ${escapeHtml(it.addons.map(a => (a && a.name) || '').filter(Boolean).join(', '))}</div>` : ''}
+              ${isW ? `<div class="text-[11px] font-mono text-amber-700 dark:text-gold-400">Peso estimado: ${formatGrams(it.estimatedWeightGrams)}</div>` : ''}
+              ${it.notes ? `<div class="text-[11px] italic text-stone-500">Obs: ${escapeHtml(it.notes)}</div>` : ''}
+            </div>
+            <div class="text-right shrink-0 space-y-1.5">
+              <div class="font-mono font-extrabold text-xs sm:text-sm">${isW ? '~ ' : ''}${formatBRL(sub)}</div>
+              <div class="flex items-center gap-1 justify-end">
+                <button type="button" data-cart-dec-idx="${idx}" aria-label="Diminuir quantidade" class="w-7 h-7 rounded-lg bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">−</button>
+                <span class="font-mono font-extrabold text-xs w-6 text-center">${escapeHtml(it.qty)}</span>
+                <button type="button" data-cart-inc-idx="${idx}" aria-label="Aumentar quantidade" class="w-7 h-7 rounded-lg bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">+</button>
+              </div>
+              <button type="button" data-remove-idx="${idx}"  class="px-2 py-1 rounded-lg bg-red-600/15 hover:bg-red-600 text-red-600 hover:text-white text-[10px] font-extrabold transition">Remover</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.removeCartItem = (idx) => {
+      state.cart.splice(idx, 1);
+      saveCart();
+      renderCartBadges();
+      renderCartDrawer();
+    };
+
+    // =========================================================================
+    // 5. ORDER SUBMISSION & REAL-TIME MY ORDERS TRACKER
+    // =========================================================================
+    window.submitCustomerOrder = async () => {
+      if (isSubmittingOrder) return; // v2: segundo clique enquanto envia é ignorado
+      if (!state.cart.length) {
+        showToast('Adicione pelo menos um item à sacola antes de enviar.', 'error');
+        return;
+      }
+      // v20: não vende além do estoque quando o controle está ativo
+      const faltasEstoque = verificarEstoqueCarrinho();
+      if (faltasEstoque.length) {
+        showToast(`Estoque insuficiente: ${faltasEstoque.map(f => `${f.name} (só ${f.disponivel})`).join(', ')}. Ajuste a sacola.`, 'error');
+        return;
+      }
+      // v7 (item 7): sem trava de QR não dá para saber a mesa — só escaneando o QR
+      if (!isMesaLocked()) {
+        showToast('Escaneie o QR Code da sua mesa antes de pedir. Sem o QR, não é possível identificar sua mesa.', 'error');
+        return;
+      }
+      // v7 (item 8): mesa inativa não aceita pedido
+      const _tbl = state.tables.find(t => normalizeMesa(t.number) === state.mesa);
+      if (_tbl && _tbl.active === false) {
+        showToast('Esta mesa está inativa no momento. Chame um atendente no balcão.', 'error');
+        return;
+      }
+      const customerName = (document.getElementById('checkout-customer-name')?.value || '').trim();
+      if (!customerName) {
+        showToast('Por favor, informe o seu nome para identificar o pedido.', 'error');
+        document.getElementById('checkout-customer-name')?.focus();
+        return;
+      }
+      // v7 (item 6): defesa extra — nome do checkout diferente do cadastro
+      if (state.customerProfile?.name && customerName.toLowerCase() !== state.customerProfile.name.toLowerCase()) {
+        showToast(`⚠️ O nome no checkout (${customerName}) é diferente do cadastro (${state.customerProfile.name}). O pedido vai com o nome do checkout — confira se está certo.`, 'error');
+      }
+
+      const customerWhatsapp = (document.getElementById('checkout-customer-whatsapp')?.value || '').trim();
+      const generalNotes = (document.getElementById('checkout-general-notes')?.value || '').trim();
+      if (customerWhatsapp) {
+        const digits = customerWhatsapp.replace(/\D/g, '');
+        if (digits.length < 10 || digits.length > 13) {
+          showToast('WhatsApp inválido. Use DDD + número, ex: (11) 99999-9999.', 'error');
+          return;
+        }
+      }
+      isSubmittingOrder = true;
+      const _btn = document.getElementById('submit-order-btn');
+      if (_btn) { _btn.disabled = true; _btn.textContent = 'Enviando…'; }
+      try {
+
+      // v2: seq nunca reutiliza um número já existente (2 clientes ao mesmo tempo)
+      const usedSeq = new Set(state.orders.map(o => Number(o?.seq) || 0));
+      let nextSeq = state.orders.reduce((m, o) => Math.max(m, Number(o.seq) || 0), 0) + 1;
+      while (usedSeq.has(nextSeq)) nextSeq += 1;
+      const orderNumber = String(nextSeq).padStart(4, '0');
+      const now = new Date();
+      const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      const order = {
+        id: orderId,
+        seq: nextSeq,
+        orderNumber,
+        mesa: state.mesa,
+        mesaLocked: isMesaLocked(), // v3: pedido feito com a mesa travada pelo QR
+        cycleId: state.cycleState?.cycleId || '',
+        cycleNumber: state.cycleState?.cycleNumber || 1,
+        customerName,
+        customerWhatsapp,
+        generalNotes,
+        items: JSON.parse(JSON.stringify(state.cart)),
+        status: 'Novo pedido',
+        printed: false,
+        weighedAt: null,
+        createdAt: now.getTime(),
+        updatedAt: now.getTime(),
+        dateStr: now.toLocaleDateString('pt-BR'),
+        timeStr: now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        history: [{ status: 'Novo pedido', at: now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }]
+      };
+
+      recalculateOrderTotals(order);
+
+      state.orders.unshift(order);
+      state.myOrderIds.unshift(orderId);
+      if (state.cycleState) {
+        state.cycleState.cycleOrderIds = Array.from(new Set([orderId, ...(state.cycleState.cycleOrderIds || [])]));
+        saveCycleState(state.cycleState);
+      }
+      saveMyOrderIds();
+      persistOrdersToLocal(order);
+      // v20: envia baixando o estoque em transação; sem estoque, não envia.
+      // v7 (item 1): só diz "enviado" depois da escrita confirmada no Firestore
+      const envio = await enviarPedidoComBaixaEstoque(order);
+      if (envio.code === 'sem-estoque') {
+        // v20.1: o pedido já tinha entrado na lista local antes da baixa —
+        // sem este desfazimento ele ficava em "Meus Pedidos" como fantasma
+        // (nunca enviado, nunca enfileirado) e a sacola já tinha esvaziado.
+        state.orders = state.orders.filter(o => o && o.id !== orderId);
+        state.myOrderIds = state.myOrderIds.filter(id => id !== orderId);
+        if (state.cycleState) {
+          state.cycleState.cycleOrderIds = (state.cycleState.cycleOrderIds || []).filter(id => id !== orderId);
+          saveCycleState(state.cycleState);
+        }
+        saveMyOrderIds();
+        removerPedidoLocal(orderId);
+        renderAll();
+        showToast('Um item da sacola acabou de esgotar. Ajuste as quantidades e tente novamente.', 'error');
+        return;
+      }
+      const sent = envio.sent;
+      if (sent) {
+        order.pendingSync = false;
+        persistOrdersToLocal(order);
+      } else {
+        order.pendingSync = true;
+        persistOrdersToLocal(order);
+        queuePendingOrder(order);
+      }
+      // v15 (item 1): cada envio bem-sucedido também tenta drenar a fila.
+      if (sent) flushPendingOrders();
+
+      state.cart = [];
+      saveCart();
+      document.getElementById('checkout-general-notes').value = '';
+      closeCartDrawer();
+      renderCartBadges();
+      renderMyOrdersBadge();
+      if (sent) {
+        showToast(`✅ Pedido #${order.orderNumber} enviado para a MESA ${order.mesa}!`, 'gold');
+      } else {
+        showToast(`⏳ Pedido #${order.orderNumber} salvo. Aguardando conexão — será enviado sozinho.`, 'info');
+      }
+      openMyOrdersModal();
+      } catch (err) {
+        console.warn('Falha ao enviar pedido:', err);
+        showToast('Ocorreu um erro ao enviar o pedido. Verifique em "Meus Pedidos" e tente novamente.', 'error');
+      } finally {
+        isSubmittingOrder = false;
+        if (_btn) _btn.textContent = '✅ Enviar Pedido para o Balcão';
+        renderMesaHeader(); // v7: devolve o estado do botão (desabilitado se a mesa estiver inativa)
+      }
+    };
+
+    function renderMyOrdersBadge() {
+      const relevant = state.orders.filter(o => o && state.myOrderIds.includes(o.id) && !o.archived && isCurrentCycleOrder(o)); // v7 (item 5): só os pedidos do ciclo/pessoa atual
+      document.getElementById('my-orders-count').textContent = relevant.length;
+    }
+
+    function statusBadgeClass(st) {
+      switch (st) {
+        case 'Novo pedido': return 'bg-amber-400 text-burgundy-950';
+        case 'Recebido': return 'bg-sky-500/20 text-sky-600 dark:text-sky-300';
+        case 'Em preparação': return 'bg-orange-500/20 text-orange-600 dark:text-orange-300';
+        case 'Pronto': return 'bg-emerald-600 text-white';
+        case 'Entregue': return 'bg-stone-400/20 text-stone-600 dark:text-stone-300';
+        case 'Cancelado': return 'bg-red-600/20 text-red-500';
+        default: return 'bg-stone-700 text-white';
+      }
+    }
+
+    window.openMyOrdersModal = () => {
+      renderMyOrdersList();
+      const modal = document.getElementById('modal-my-orders');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBodyScrollLock();
+      focusModalFirst('modal-my-orders');
+    };
+
+    window.closeMyOrdersModal = () => {
+      const modal = document.getElementById('modal-my-orders');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncBodyScrollLock();
+      restoreFocusAfterModal();
+    };
+
+    // v7 (item 5): "Meus Pedidos" é da pessoa/ciclo atual. Pedidos sem cycleId
+    // (legado, de antes do ciclo) continuam aparecendo.
+    function isCurrentCycleOrder(o) {
+      if (!o.cycleId) return true;
+      return o.cycleId === state.cycleState?.cycleId;
+    }
+
+    function renderMyOrdersList() {
+      const box = document.getElementById('my-orders-list');
+      if (!box) return;
+      const searchRaw = (document.getElementById('my-orders-search-input')?.value || '').trim().toLowerCase();
+      const searchDigits = searchRaw.replace(/^#/, '').replace(/^0+/, '');
+
+      const myOrders = state.orders
+        .filter(o => {
+          const belongs = state.myOrderIds.includes(o.id) && !o.archived && isCurrentCycleOrder(o); // v7 (item 5): só os pedidos do ciclo/pessoa atual
+          if (!searchRaw) return belongs;
+          const numStr = String(o.orderNumber || '').toLowerCase();
+          const numStripped = numStr.replace(/^0+/, '');
+          const itemsStr = (o.items || []).map(i => (i && i.name) || '').join(' ').toLowerCase();
+          const matchNum = numStr.includes(searchRaw.replace(/^#/, '')) || (searchDigits && numStripped === searchDigits);
+          return belongs && (matchNum || itemsStr.includes(searchRaw)); // v2: busca só dentro dos MEUS pedidos
+        })
+        .sort((a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0));
+
+      if (!myOrders.length) {
+        box.innerHTML = `<div class="text-center py-8 text-stone-500">${searchRaw ? 'Nenhum pedido encontrado com esse número ou filtro.' : 'Você ainda não enviou pedidos nesta mesa.'}</div>`;
+        return;
+      }
+
+      box.innerHTML = myOrders.map(o => {
+        recalculateOrderTotals(o);
+        const pendingWeight = Boolean(o.isEstimated && !o.weighedAt);
+        return `
+          <div class="p-4 rounded-2xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-200 dark:border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-mono font-extrabold text-sm">#${escapeHtml(o.orderNumber)}</span>
+                <span class="ml-2 px-2 py-0.5 rounded bg-burgundy-900 text-gold-400 text-[10px] font-extrabold">MESA ${escapeHtml(o.mesa)}</span>
+                <span class="ml-1.5 text-[11px] text-stone-500">${escapeHtml(o.timeStr || '')}</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${statusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
+            </div>
+            ${o.status === 'Pronto' ? `<div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold w-fit">🔔 PRONTO — retirar no balcão</div>` : ''}
+            ${o.pendingSync ? `<div class="flex flex-wrap items-center gap-2"><div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500 text-burgundy-950 text-[11px] font-extrabold w-fit">⏳ Aguardando conexão — será enviado sozinho</div><button type="button" onclick="retrySendOrder('${escapeJsStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-400 text-burgundy-950 text-[11px] font-extrabold">🔄 Tentar enviar agora</button></div>` : ''}
+            <div class="flex items-center gap-1 text-[10px] font-bold text-stone-500">
+              ${(() => {
+                const steps = ['Novo pedido', 'Recebido', 'Em preparação', 'Pronto', 'Entregue'];
+                const curIdx = steps.indexOf(o.status);
+                return steps.map((step, i) => {
+                  // v8 (item 23): passos anteriores concluídos (✓ verde), atual em destaque, futuros pendentes
+                  const isCurrent = i === curIdx;
+                  const isDone = curIdx >= 0 && i < curIdx;
+                  const cls = isCurrent ? 'bg-gold-500 text-burgundy-950 font-extrabold' : isDone ? 'bg-emerald-600 text-white font-extrabold' : 'bg-stone-200/70 dark:bg-white/5';
+                  return `<span class="px-1.5 py-0.5 rounded ${cls}">${isDone ? '✓ ' : '' }${escapeHtml(step)}</span>`;
+                }).join('<span>→</span>');
+              })()}
+            </div>
+
+            <div class="space-y-1 pt-1 border-t border-stone-200 dark:border-white/10">
+              ${(o.items || []).map(it => {
+                const isW = isWeightMode(it.sellMode);
+                const val = it.finalSubtotal !== null && it.finalSubtotal !== undefined
+                  ? Number(it.finalSubtotal)
+                  : Number(it.estimatedSubtotal ?? ((it.unitPrice || 0) * (it.qty || 1)));
+                return `
+                  <div class="flex justify-between items-start gap-2">
+                    <div>
+                      <span class="font-bold">${escapeHtml(it.qty)}x ${escapeHtml(it.name)}</span>
+                      ${isW ? `
+                        <div class="text-[10px] font-mono ${it.actualWeightGrams ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-amber-700 dark:text-gold-400'}">
+                          ${it.actualWeightGrams ? `Peso real: ${formatGrams(it.actualWeightGrams)}` : `Peso estimado: ${formatGrams(it.estimatedWeightGrams)} (aguardando balança)`}
+                        </div>
+                      ` : ''}
+                    </div>
+                    <span class="font-mono font-bold whitespace-nowrap">${isW && !it.actualWeightGrams ? '~ ' : ''}${formatBRL(val)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-white/10">
+              <span class="text-[11px] font-bold ${pendingWeight ? 'text-amber-700 dark:text-gold-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                ${pendingWeight ? '⚖️ Valor estimado até pesagem' : (o.weighedAt ? `⚖️ Pesado às ${escapeHtml(o.weighedAt)} • Valor definitivo` : 'Valor confirmado')}
+              </span>
+              <span class="font-mono font-extrabold text-base text-burgundy-900 dark:text-gold-400">${pendingWeight ? '~ ' : ''}${formatBRL(o.total)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+
+    // =========================================================================
+    // 5B. FIRST-ACCESS REGISTRATION, QR SCAN RESET
+    // =========================================================================
+    const CUSTOMER_PROFILE_KEY = 'nova_alianca_customer_profile_v1';
+    const CUSTOMER_CYCLE_KEY = 'nova_alianca_customer_cycle_v1';
+    const notifiedReadyOrderIds = (() => {
+      try { return new Set(JSON.parse(localStorage.getItem(NOTIFIED_READY_KEY) || '[]')); } catch (e) { return new Set(); }
+    })();
+    function saveNotifiedReady() {
+      try { localStorage.setItem(NOTIFIED_READY_KEY, JSON.stringify(Array.from(notifiedReadyOrderIds).slice(-50))); } catch (e) {}
+    }
+
+    function loadCustomerProfile() {
+      try {
+        const raw = localStorage.getItem(CUSTOMER_PROFILE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && p.name) {
+            return {
+              name: String(p.name).trim(),
+              whatsapp: String(p.whatsapp || '').trim(),
+              registeredAt: p.registeredAt || Date.now()
+            };
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function saveCustomerProfile(profile) {
+      try {
+        localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(profile));
+      } catch (e) {}
+    }
+
+    function loadCycleState() {
+      try {
+        const raw = localStorage.getItem(CUSTOMER_CYCLE_KEY);
+        if (raw) {
+          const c = JSON.parse(raw);
+          if (c && typeof c === 'object') {
+            return {
+              cycleNumber: Math.max(1, Number(c.cycleNumber) || 1),
+              cycleId: String(c.cycleId || `cyc_${Date.now()}`),
+              lastScanToken: String(c.lastScanToken || ''),
+              cycleOrderIds: Array.isArray(c.cycleOrderIds) ? c.cycleOrderIds.map(String) : []
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        cycleNumber: 1,
+        cycleId: `cyc_${Date.now()}`,
+        lastScanToken: '',
+        cycleOrderIds: []
+      };
+    }
+
+    function saveCycleState(cycle) {
+      try {
+        localStorage.setItem(CUSTOMER_CYCLE_KEY, JSON.stringify(cycle));
+      } catch (e) {}
+    }
+
+    state.customerProfile = loadCustomerProfile();
+    state.cycleState = loadCycleState();
+
+    window.openCustomerProfileModal = (allowClose = true) => {
+      const modal = document.getElementById('modal-customer-register');
+      if (!modal) return;
+      document.getElementById('reg-modal-mesa').textContent = state.mesa;
+      document.getElementById('reg-customer-name').value = state.customerProfile?.name || '';
+      document.getElementById('reg-customer-whatsapp').value = state.customerProfile?.whatsapp || '';
+      const closeBtn = document.getElementById('btn-close-reg-modal');
+      if (closeBtn) closeBtn.classList.remove('hidden'); // v2: cadastro sempre pode ser fechado
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBodyScrollLock();
+      focusModalFirst('modal-customer-register');
+    };
+
+    window.closeCustomerProfileModal = () => {
+      const modal = document.getElementById('modal-customer-register');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncBodyScrollLock();
+      restoreFocusAfterModal();
+    };
+
+    window.saveCustomerRegistration = (e) => {
+      e.preventDefault();
+      const name = (document.getElementById('reg-customer-name')?.value || '').trim();
+      const whatsapp = (document.getElementById('reg-customer-whatsapp')?.value || '').trim();
+      if (!name) {
+        showToast('Informe seu nome para continuar.', 'error');
+        return;
+      }
+      // v8 (item 19): WhatsApp é opcional no cadastro — só valida o formato quando preenchido
+      if (whatsapp) {
+        const digits = whatsapp.replace(/\D/g, '');
+        if (digits.length < 10 || digits.length > 13) {
+          showToast('WhatsApp inválido. Use DDD + número, ex: (11) 99999-9999.', 'error');
+          return;
+        }
+      }
+      state.customerProfile = {
+        name,
+        whatsapp,
+        registeredAt: state.customerProfile?.registeredAt || Date.now()
+      };
+      saveCustomerProfile(state.customerProfile);
+      syncCheckoutFieldsFromProfile();
+      renderCustomerSessionBar();
+      closeCustomerProfileModal();
+      showToast(`Cadastro salvo! Bem-vindo(a), ${name}.`, 'success');
+    };
+
+    function syncCheckoutFieldsFromProfile() {
+      if (!state.customerProfile) return;
+      const nameInp = document.getElementById('checkout-customer-name');
+      const waInp = document.getElementById('checkout-customer-whatsapp');
+      if (nameInp && !nameInp.value.trim()) nameInp.value = state.customerProfile.name || '';
+      if (waInp && !waInp.value.trim()) waInp.value = state.customerProfile.whatsapp || '';
+    }
+
+    // v7 (item 6): na troca de pessoa, o checkout não pode ficar com os dados da pessoa anterior
+    function clearCheckoutFields() {
+      const _cn = document.getElementById('checkout-customer-name'); if (_cn) _cn.value = '';
+      const _cw = document.getElementById('checkout-customer-whatsapp'); if (_cw) _cw.value = '';
+    }
+
+    window.triggerQrScanReset = (targetMesa = state.mesa, showNotice = true) => {
+      // v8 (item 18): sacola em montagem não some com um toque acidental
+      if (state.cart.length && !window.confirm('Sua sacola tem itens. Trocar de pessoa / novo scan vai limpar a sacola. Continuar?')) return;
+      if (isMesaLocked()) targetMesa = loadMesaLock().mesa; // v3: reset nunca troca a mesa travada
+      state.mesa = normalizeMesa(targetMesa);
+      try { localStorage.setItem('nova_alianca_client_mesa_v1', state.mesa); } catch (e) {}
+
+      const nextCycleNum = (Number(state.cycleState?.cycleNumber) || 0) + 1;
+      state.cycleState = {
+        cycleNumber: nextCycleNum,
+        cycleId: `cyc_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        lastScanToken: `${state.mesa}_${Date.now()}`,
+        cycleOrderIds: []
+      };
+      saveCycleState(state.cycleState);
+      state.cart = [];
+      saveCart();
+      clearCheckoutFields();
+      renderCartBadges();
+      renderMesaHeader();
+      renderCustomerSessionBar();
+      renderMyOrdersBadge();
+      // v3: novo scan no mesmo aparelho pode ser outra pessoa — confirmar nome/telefone
+      const sub = document.getElementById('reg-modal-subtitle');
+      if (sub) sub.textContent = `Novo scan na MESA ${state.mesa}. Se é outra pessoa usando este aparelho, confirme o nome e o telefone para a comanda ficar certa.`;
+      openCustomerProfileModal(true);
+      if (showNotice) {
+        showToast(`QR Code escaneado (MESA ${state.mesa}): ciclo zerado (#${nextCycleNum}). Pronto para novo pedido!`, 'gold');
+      }
+    };
+
+    function handleQrQueryOnLoad() {
+      const params = new URLSearchParams(window.location.search);
+      const scanToken = params.get('qr') || params.get('scan') || '';
+      if (!scanToken) return; // v3: sem token não há scan — a mesa já foi resolvida (e travada) em detectInitialMesa
+      const tokenMesa = tokenToMesa(scanToken);
+      const mesaFromUrlParam = params.get('mesa') || params.get('table');
+      // v7 (item 9): QR inválido (token sem mesa válida e sem ?mesa=) não é scan — ignora sem limpar nada
+      if (!tokenMesa && !mesaFromUrlParam) {
+        showToast('QR não reconhecido — escaneie o QR da sua mesa.', 'error');
+        return;
+      }
+      const mesaFromUrl = normalizeMesa(tokenMesa || mesaFromUrlParam || state.mesa);
+      if (scanToken === state.cycleState.lastScanToken) {
+        // mesmo QR de novo no mesmo aparelho: só confirma mesa/trava, sem zerar nada
+        state.mesa = mesaFromUrl;
+        lockMesa(state.mesa, scanToken, 'qr');
+        try { localStorage.setItem('nova_alianca_client_mesa_v1', state.mesa); } catch (e) {}
+        return;
+      }
+      // QR novo (outra mesa, ou outra pessoa no mesmo aparelho): trava a mesa,
+      // zera o ciclo/sacola e pede para confirmar quem está pedindo — a comanda
+      // é separada por pessoa (nome + telefone), não por mesa.
+      state.mesa = mesaFromUrl;
+      lockMesa(state.mesa, scanToken, 'qr');
+      try { localStorage.setItem('nova_alianca_client_mesa_v1', state.mesa); } catch (e) {}
+      const nextCycleNum = (Number(state.cycleState?.cycleNumber) || 0) + 1;
+      state.cycleState = {
+        cycleNumber: nextCycleNum,
+        cycleId: `cyc_${Date.now()}`,
+        lastScanToken: scanToken,
+        cycleOrderIds: []
+      };
+      saveCycleState(state.cycleState);
+      state.cart = [];
+      saveCart();
+      clearCheckoutFields();
+      const sub = document.getElementById('reg-modal-subtitle');
+      if (sub) sub.textContent = `Você escaneou o QR da MESA ${state.mesa}. Confirme seu nome e telefone — cada pessoa da mesa tem sua própria comanda.`;
+      openCustomerProfileModal(true);
+    }
+
+    function renderCustomerSessionBar() {
+      const nameEl = document.getElementById('session-customer-name');
+      const phoneEl = document.getElementById('session-customer-phone');
+      const cycleEl = document.getElementById('session-scan-cycle');
+      const countEl = document.getElementById('session-cycle-orders-count');
+
+      if (nameEl) nameEl.textContent = state.customerProfile?.name ? state.customerProfile.name : 'Primeiro Acesso (Sem Cadastro)';
+      if (phoneEl) phoneEl.textContent = state.customerProfile?.whatsapp ? `📱 ${state.customerProfile.whatsapp}` : 'Cadastre seu número';
+      const lockEl = document.getElementById('session-mesa-lock');
+      if (lockEl) { const lk = loadMesaLock(); lockEl.textContent = lk ? `🔒 MESA ${state.mesa} travada` : `MESA ${state.mesa}`; }
+      if (cycleEl) cycleEl.textContent = state.cycleState?.cycleNumber || 1;
+      const cycleIds = new Set(state.cycleState?.cycleOrderIds || []);
+      const cycleOrders = state.orders.filter(o => o && (cycleIds.has(o.id) || (o.cycleId && o.cycleId === state.cycleState.cycleId)));
+      if (countEl) countEl.textContent = cycleOrders.length;
+    }
+
+    function checkReadyOrdersNotifications() {
+      const mine = state.orders.filter(o => o && state.myOrderIds.includes(o.id) && !o.archived && isCurrentCycleOrder(o)); // v7 (item 5): só notificar os pedidos do ciclo/pessoa atual
+      mine.forEach(o => {
+        if (o.status === 'Pronto' && !notifiedReadyOrderIds.has(o.id)) {
+          notifiedReadyOrderIds.add(o.id);
+          saveNotifiedReady();
+          // v7 (item 4): nenhum WhatsApp é enviado — o aviso é só na tela, com vibração
+          if (navigator.vibrate) { try { navigator.vibrate(200); } catch (e) {} }
+          showToast(`🍽️ Pedido #${o.orderNumber} está PRONTO! Retire no balcão.`, 'success');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION
+    // =========================================================================
+    function setupEventDelegation() {
+      document.getElementById('category-tabs-bar')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-category]'); if (b) selectCategory(b.dataset.category);
+      });
+      document.getElementById('menu-products-grid')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-product-id]'); if (b) openProductDetailModal(b.dataset.productId);
+      });
+      document.getElementById('cart-items-list')?.addEventListener('click', (e) => {
+        const inc = e.target.closest('[data-cart-inc-idx]'); if (inc) { stepCartItemQty(Number(inc.dataset.cartIncIdx), 1); return; }
+        const dec = e.target.closest('[data-cart-dec-idx]'); if (dec) { stepCartItemQty(Number(dec.dataset.cartDecIdx), -1); return; }
+        const b = e.target.closest('[data-remove-idx]'); if (b) { removeCartItem(Number(b.dataset.removeIdx)); return; }
+        const ed = e.target.closest('[data-edit-cart-idx]'); if (ed) editCartItem(Number(ed.dataset.editCartIdx));
+      });
+      const detailBody = document.getElementById('detail-prod-body');
+      detailBody?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-variant]'); if (b) selectDetailVariant(b.dataset.variant);
+      });
+      detailBody?.addEventListener('change', (e) => {
+        const c = e.target.closest('[data-addon]'); if (c) toggleDetailAddon(c.dataset.addon);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        closeCartDrawer(); closeMyOrdersModal(); closeProductDetailModal(); closeCustomerProfileModal();
+      });
+      [['modal-cart', closeCartDrawer], ['modal-my-orders', closeMyOrdersModal], ['modal-product-detail', closeProductDetailModal], ['modal-customer-register', closeCustomerProfileModal]].forEach(([id, fn]) => {
+        document.getElementById(id)?.addEventListener('click', (e) => { if (e.target.id === id) fn(); });
+      });
+    }
+    // v8 (item 20): acessibilidade dos modais — trava de rolagem centralizada
+    // (qualquer modal aberto trava o fundo), foco vai para dentro ao abrir e
+    // volta ao fechar
+    const MODAL_ROOT_IDS = ['modal-product-detail', 'modal-cart', 'modal-my-orders', 'modal-customer-register'];
+    function isModalOpen(id) { const m = document.getElementById(id); return !!m && !m.classList.contains('hidden'); }
+    function syncBodyScrollLock() {
+      const anyModalOpen = MODAL_ROOT_IDS.some(isModalOpen);
+      document.body.style.overflow = anyModalOpen ? 'hidden' : '';
+    }
+    function lockBodyScroll(lock) { syncBodyScrollLock(); }
+    let lastFocusedBeforeModal = null;
+    function focusModalFirst(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      if (!lastFocusedBeforeModal) lastFocusedBeforeModal = document.activeElement;
+      const f = modal.querySelector('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])');
+      if (f) { try { f.focus(); } catch (e) {} }
+    }
+    function restoreFocusAfterModal() {
+      if (lastFocusedBeforeModal && document.contains(lastFocusedBeforeModal)) {
+        try { lastFocusedBeforeModal.focus(); } catch (e) {}
+      }
+      lastFocusedBeforeModal = null;
+    }
+
+    function renderAll() {
+      renderMesaHeader();
+      renderCustomerSessionBar();
+      checkReadyOrdersNotifications();
+      renderMenu();
+      renderCartBadges();
+      renderMyOrdersBadge();
+      const myOrdersModal = document.getElementById('modal-my-orders');
+      if (myOrdersModal && !myOrdersModal.classList.contains('hidden')) {
+        renderMyOrdersList();
+      }
+    }
+
+    // v20: ganchos só para testes automatizados (não usar em produção)
+    window.__novaAliancaClienteV20Testes = {
+      state,
+      verificarEstoqueCarrinho,
+      enviarPedidoComBaixaEstoque,
+      estoqueClienteDisponivel,
+      estoqueClienteControlado,
+      definirPonteSimulada(ponte) { window.__novaAliancaClientFirestore = ponte; return true; },
+      definirEstoqueCache(mapa) { state.stock = mapa || {}; salvarCacheEstoque(); }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-logo-badge').innerHTML = NOVA_ALIANCA_LOGO_SVG;
+      handleQrQueryOnLoad();
+      loadMyOrderIds();
+      loadSharedState();
+      carregarCacheEstoque(); // v20
+      loadCart();
+      syncCheckoutFieldsFromProfile();
+      setupEventDelegation();
+      renderAll();
+      // v3: se a URL tenta outra mesa sem QR, volta o endereço para a mesa travada
+      try {
+        const _lp = new URLSearchParams(location.search);
+        const _lk = loadMesaLock();
+        if (_lk && !_lp.get('qr') && !_lp.get('scan') && _lp.get('mesa') && normalizeMesa(_lp.get('mesa')) !== _lk.mesa) {
+          _lp.set('mesa', _lk.mesa);
+          history.replaceState(null, '', location.pathname + '?' + _lp.toString());
+        }
+      } catch (e) {}
+      // v2: NÃO abrir o cadastro sozinho — o cardápio abre livre e o nome é pedido no checkout
+      initClientFirebaseBridge();
+      // v15 (item 1): se ficou pedido pendente de uma visita anterior, tenta
+      // enviar já (a rota REST entrega mesmo antes do SDK carregar).
+      flushPendingOrders();
+      ensurePendingDelivery();
+    });
+  </script>
+
+  <!-- =======================================================================
+       MODAL: PRIMEIRO ACESSO / CADASTRO DO CLIENTE
+       ======================================================================= -->
+  <div id="modal-customer-register" role="dialog" aria-modal="true" aria-label="Cadastro do cliente" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl border border-gold-500/45 shadow-2xl overflow-hidden animate-slide-up">
+      <div class="p-5 bg-burgundy-900 text-white border-b border-gold-500/35">
+        <span class="px-2.5 py-0.5 rounded-full bg-gold-500 text-burgundy-950 text-[10px] font-extrabold uppercase">Primeiro Acesso • MESA <span id="reg-modal-mesa">01</span></span>
+        <h2 class="font-serif italic font-bold text-2xl mt-1.5">Bem-vindo à Nova Aliança</h2>
+        <p id="reg-modal-subtitle" class="text-xs text-stone-300 mt-1">Faça seu cadastro rápido uma única vez. Nos próximos acessos seu nome e número já aparecerão automaticamente.</p>
+      </div>
+      <form onsubmit="saveCustomerRegistration(event)" class="p-5 space-y-4 text-xs">
+        <div>
+          <label for="reg-customer-name" class="block font-extrabold uppercase text-[10px] text-stone-500 mb-1">Seu Nome Completo *</label>
+          <input id="reg-customer-name" type="text" required placeholder="Ex: Maria Oliveira" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/15 font-bold focus:outline-none focus:border-gold-500" />
+        </div>
+        <div>
+          <label for="reg-customer-whatsapp" class="block font-extrabold uppercase text-[10px] text-stone-500 mb-1">WhatsApp (opcional — para avisar quando o pedido ficar pronto)</label>
+          <input id="reg-customer-whatsapp" type="tel" inputmode="tel" placeholder="(11) 98765-4321" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/15 font-mono font-bold focus:outline-none focus:border-gold-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-close-reg-modal" type="button" onclick="closeCustomerProfileModal()" class="px-4 py-2.5 rounded-xl bg-stone-200 dark:bg-surface-elevatedDark font-bold">Fechar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-burgundy-950 font-extrabold shadow">✅ Concluir Cadastro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+</body>
+</html>
+```[cite: 2]
