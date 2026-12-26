@@ -3020,8 +3020,26 @@
     /* Safari (ou outro aparelho vendo o guia): NUNCA abrir a folha de
        compartilhar pelo botao — ela serve p/ enviar link e nao tem
        "Adicionar a Tela de Inicio" no caminho certo. Guia grande. */
+    /* Guia visual: desenho da barra de baixo do Safari com o botao
+       Compartilhar pulsando + previa da linha "Adicionar a Tela de
+       Inicio", p/ o cliente reconhecer na hora. A Apple nao deixa o
+       site abrir o menu Compartilhar do Safari nem apertar esse botao
+       pelo cliente (a folha do navigator.share nao tem a opcao). */
+    var desenhoSafari = '<div aria-hidden="true" style="border:2px solid #d6c9b8;border-radius:18px;padding:10px 12px;background:#fffdf8">'
+      + '<div style="text-align:center;font-size:26px;line-height:1;color:#7c2d12" class="animate-bounce">⬇</div>'
+      + '<div style="display:flex;justify-content:space-around;align-items:center;background:#f3ead9;border-radius:14px;padding:8px 4px;font-size:20px;color:#57534e">'
+      + '<span>‹</span><span>›</span>'
+      + '<span style="background:#7c2d12;color:#fbbf24;border-radius:12px;padding:4px 14px;font-weight:900;box-shadow:0 0 0 4px rgba(251,191,36,.55)" class="animate-pulse">⬆</span>'
+      + '<span>▢</span><span>⧉</span></div>'
+      + '<p style="text-align:center;font-size:12px;font-weight:800;color:#7c2d12;margin-top:6px">É este botão ⬆, na barra de baixo do Safari</p>'
+      + '<div style="margin-top:10px;border:1px solid #e7ddcb;border-radius:14px;overflow:hidden;font-size:14px">'
+      + '<div style="padding:9px 12px;color:#78716c;border-bottom:1px solid #efe6d4">Copiar</div>'
+      + '<div style="padding:11px 12px;background:#fef3c7;font-weight:900;color:#7c2d12">＋ Adicionar à Tela de Início</div>'
+      + '<div style="padding:9px 12px;color:#78716c">Adicionar aos Favoritos</div></div>'
+      + '<p style="text-align:center;font-size:12px;font-weight:700;color:#57534e;margin-top:6px">Na lista que abre, role e toque na linha destacada</p></div>';
     abrirGuia('Instalar no iPhone', 'Pelo Safari, em 3 toques.',
-      passo(1, 'Toque no botão <strong>Compartilhar</strong> do Safari: o quadradinho com a seta para cima <strong>⬆</strong>, na barra de baixo da tela.')
+      desenhoSafari
+      + passo(1, 'Toque no botão <strong>Compartilhar</strong> do Safari: o quadradinho com a seta para cima <strong>⬆</strong>, na barra de baixo da tela (destacado no desenho acima).')
       + passo(2, 'Role a lista para baixo e toque em <strong>Adicionar à Tela de Início</strong>.')
       + passo(3, 'Toque em <strong>Adicionar</strong> (canto de cima). O ícone <strong>Nova Aliança</strong> aparece na tela inicial, já na sua mesa.')
       + '<p class="text-xs font-semibold">Não precisa de conta da Apple nem de senha. Se não achar “Adicionar à Tela de Início”, confirme que você está no <strong>Safari</strong> (não no navegador de dentro de outro app).</p>');

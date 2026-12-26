@@ -1,11 +1,11 @@
-/* Panificadora Nova Alianca - cardapio do cliente - service worker 20261226-0948
+/* Panificadora Nova Alianca - cardapio do cliente - service worker 20261226-1125
    Atualizacao automatica: versao nova assume (skipWaiting/clients.claim)
    e a pagina recarrega 1x. NUNCA apaga o armazenamento local: sacola, fila
    offline, mesa travada, PIN e config da impressora voltam iguais.
    NUNCA cacheia Firebase/Firestore/pedidos nem POST: pedido e status
    sempre vem da rede; offline, o cardapio abre do cache. */
 'use strict';
-var CACHE = 'na-cliente-20261226-0948';
+var CACHE = 'na-cliente-20261226-1125';
 var NUCLEO = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
