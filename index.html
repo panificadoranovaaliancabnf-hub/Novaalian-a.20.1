@@ -2,7 +2,16 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#420808" />
+  <meta name="na-versao" content="20261226-0948" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nova Aliança" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <title>Panificadora Nova Aliança • Cardápio Digital</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +32,7 @@
             gold: {
               400: '#FFD24C',
               500: '#F5B800',
-              600: '#D49A00',
+              600: '#8A5A00', // contraste AA em texto pequeno sobre claro (antes #D49A00 = 2,49:1)
             },
             surface: {
               dark: '#181111',
@@ -72,6 +81,50 @@
     /* v10: sombras mais suaves no modo escuro. */
     .dark .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .18); }
     .dark .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35); }
+    /* Varredura 26/12/2026: tokens + contraste WCAG AA + alvos de toque +
+       layout critico embutido (se o CDN do Tailwind falhar, a tela nao fica
+       branca nem sem layout; fontes caem para system-ui/Georgia). */
+    :root{--na-bordo:#420808;--na-bordo-escuro:#210606;--na-dourado:#F5B800;--na-dourado-texto:#8A5A00;--na-fundo:#F8F5F0;--na-cartao:#FFFDF9;--na-texto:#1c1917;--na-texto-suave:#57534e;--na-raio:16px;--na-toque:40px}
+    html.dark{--na-fundo:#181111;--na-cartao:#221717;--na-texto:#e7e5e4;--na-texto-suave:#d6d3d1;--na-dourado-texto:#FFD24C}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--na-fundo);color:var(--na-texto)}
+    .font-serif{font-family:'Cormorant Garamond',Georgia,serif}.font-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+    .hidden{display:none!important}img{max-width:100%}button,input,select,textarea{font:inherit}
+    button{min-height:var(--na-toque)}button.w-7,button.w-8,button.w-9{min-width:var(--na-toque);min-height:var(--na-toque)}
+    input,select,textarea{min-height:var(--na-toque)}
+    html:not(.dark) .text-gold-600{color:var(--na-dourado-texto)!important}
+    html:not(.dark) .text-stone-400,html:not(.dark) .text-stone-500{color:#57534e!important}
+    html.dark .text-stone-400,html.dark .text-stone-500{color:#d6d3d1!important}
+    html:not(.dark) .text-emerald-600{color:#047857!important}
+    html:not(.dark) .text-sky-600{color:#0369a1!important}
+    html:not(.dark) .text-orange-600{color:#c2410c!important}
+    .bg-amber-600{background-color:#92400e!important} /* branco sobre ambar-600 era 3,19:1 */
+    @media (max-width:360px){body{overflow-x:hidden}}
+
+    /* MODIFICACOES-20261226-0948: sacola/finalizar piscando + instalar app.
+       Tokens da identidade bordo/dourado; alvo de toque >= 48px. */
+    @keyframes naPiscaSacola {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245,184,0,.85), 0 10px 24px rgba(0,0,0,.35); }
+      50% { transform: scale(1.045); box-shadow: 0 0 0 7px rgba(245,184,0,0), 0 10px 24px rgba(0,0,0,.35); }
+    }
+    @keyframes naPiscaFinalizar {
+      0%, 100% { transform: scale(1); filter: brightness(1); box-shadow: 0 0 0 0 rgba(16,185,129,.8); }
+      50% { transform: scale(1.02); filter: brightness(1.18); box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+    }
+    .na-pisca-sacola { animation: naPiscaSacola 1s ease-in-out infinite; outline: 3px solid #F5B800; outline-offset: 2px; }
+    .na-pisca-finalizar { animation: naPiscaFinalizar 1s ease-in-out infinite; outline: 3px solid #10B981; outline-offset: 2px; }
+    .na-selo-sacola { display:none; }
+    .na-pisca-sacola .na-selo-sacola, .na-pisca-finalizar .na-selo-sacola { display:inline-block; }
+    @media (prefers-reduced-motion: reduce) {
+      /* Sem piscar: contorno grosso + selo visivel dizem o mesmo. */
+      .na-pisca-sacola, .na-pisca-finalizar { animation: none !important; outline-width: 4px; }
+    }
+    #na-atualizando { position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); z-index: 120;
+      background: #420808; color: #FFD24C; border: 1px solid rgba(245,184,0,.6);
+      padding: .65rem 1.1rem; border-radius: 9999px; font-weight: 800; font-size: .8rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+    .na-btn-instalar { min-height: 52px; }
+    .na-btn-instalar svg { width: 26px; height: 26px; flex: none; }
   </style>
   <script>
     // Configuração do projeto Firebase Nova Aliança
@@ -133,9 +186,9 @@
           <span id="my-orders-count" class="px-1.5 py-0.2 rounded-full bg-gold-500 text-burgundy-950 text-[10px] font-extrabold">0</span>
         </button>
 
-        <button type="button" onclick="openCartDrawer()" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-burgundy-950 text-xs font-extrabold flex items-center gap-2 shadow transition">
+        <button type="button" id="btn-sacola-header" onclick="openCartDrawer()" aria-label="Abrir a sacola" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-burgundy-950 text-xs font-extrabold flex items-center gap-2 shadow transition">
           <span>🛒</span>
-          <span class="hidden sm:inline">Sacola</span>
+          <span class="hidden sm:inline">Sacola</span><span class="na-selo-sacola px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">tem pedido!</span>
           <span id="cart-badge-count" class="px-1.5 py-0.2 rounded-full bg-burgundy-950 text-gold-400 text-[10px] font-extrabold">0</span>
           <span id="cart-header-total" class="font-mono hidden md:inline">R$ 0,00</span>
         </button>
@@ -148,10 +201,33 @@
     </div>
   </header>
 
+  <!-- MODIFICACOES-20261226-0948: baixar app Android (robo) e iPhone (maca),
+       sempre visivel no topo ao escanear o QR. -->
+  <section id="barra-instalar-app" aria-label="Baixar o aplicativo" class="max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+    <div class="p-3.5 sm:p-4 rounded-2xl bg-burgundy-900 dark:bg-burgundy-950 border border-gold-500/45 shadow-md">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <p class="font-extrabold text-white text-sm">📲 Baixe o app Nova Aliança</p>
+          <p id="instalar-app-nota" class="text-[11px] text-stone-300 mt-0.5">Instale para abrir o cardápio direto da tela inicial, já na sua mesa.</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button type="button" id="btn-instalar-android" onclick="instalarAppAndroid()" class="na-btn-instalar flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow transition">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.2 3.2 8 5.4M17.8 3.2 16 5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/><path fill="currentColor" d="M5 10.2a7 7 0 0 1 14 0v.8H5z"/><circle cx="9.2" cy="8.6" r="1.05" fill="#065f46"/><circle cx="14.8" cy="8.6" r="1.05" fill="#065f46"/><path fill="currentColor" d="M5 12h14v6.2a1.8 1.8 0 0 1-1.8 1.8h-.7v-3.4a1 1 0 0 0-2 0V20H9.5v-3.4a1 1 0 0 0-2 0V20h-.7A1.8 1.8 0 0 1 5 18.2z"/><path fill="currentColor" d="M2.6 12.2a1.4 1.4 0 0 1 1.4 1.4v3.6a1.4 1.4 0 1 1-2.8 0v-3.6a1.4 1.4 0 0 1 1.4-1.4zm18.8 0a1.4 1.4 0 0 1 1.4 1.4v3.6a1.4 1.4 0 1 1-2.8 0v-3.6a1.4 1.4 0 0 1 1.4-1.4z"/></svg><span data-rotulo-instalar>Baixar app Android</span>
+          </button>
+          <button type="button" id="btn-instalar-iphone" onclick="instalarAppIPhone()" class="na-btn-instalar flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white border border-white/25 font-extrabold text-sm flex items-center justify-center gap-2 shadow transition">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16.37 1.43c.01 1.14-.47 2.2-1.23 3.02-.79.86-2.1 1.52-3.18 1.44-.14-1.1.42-2.27 1.16-3.06.8-.85 2.16-1.47 3.25-1.4zM20.94 17.1c-.57 1.3-.84 1.88-1.57 3.03-1.02 1.62-2.47 3.64-4.26 3.65-1.59.02-2-1.05-4.16-1.04-2.16.01-2.61 1.06-4.2 1.04-1.79-.02-3.16-2.05-4.18-3.67C.71 16.66.32 11.45 1.9 8.65c1.02-1.81 2.64-2.88 4.16-2.88 1.55 0 2.52 1.05 3.8 1.05 1.24 0 1.79-1.06 3.8-1.06 1.36 0 2.8.74 3.83 2.02-3.37 1.85-2.82 6.66.45 8.32z"/></svg><span data-rotulo-instalar>Baixar app iPhone</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Table Inactive Alert Banner -->
   <div id="table-inactive-banner" class="hidden bg-red-600 text-white px-4 py-2.5 text-center text-xs font-extrabold">
     ⚠️ Esta mesa está temporariamente inativa no sistema. Chame um atendente no balcão para confirmar seu atendimento.
   </div>
+
+  <div id="store-closed-banner" class="hidden bg-burgundy-900 text-gold-400 px-4 py-2.5 text-center text-xs font-extrabold border-b border-gold-500/40"></div>
 
   <!-- v7 (item 1): aviso discreto quando a sincronização com o balcão falha -->
   <div id="sync-error-banner" class="hidden bg-amber-600 text-white px-4 py-2 text-center text-xs font-extrabold">
@@ -225,10 +301,10 @@
 
   <!-- Floating Bottom Cart Bar (Mobile / Quick Access) -->
   <div id="floating-cart-bar" class="hidden fixed bottom-4 left-3 right-3 z-30 max-w-3xl mx-auto">
-    <button type="button" onclick="openCartDrawer()" class="w-full py-3.5 px-5 rounded-2xl bg-burgundy-900 hover:bg-burgundy-700 text-white border border-gold-500/60 shadow-2xl flex items-center justify-between gap-3 transition">
+    <button type="button" id="btn-floating-cart" onclick="openCartDrawer()" aria-label="Ver sacola e enviar pedido" class="w-full py-3.5 px-5 rounded-2xl bg-burgundy-900 hover:bg-burgundy-700 text-white border border-gold-500/60 shadow-2xl flex items-center justify-between gap-3 transition">
       <div class="flex items-center gap-2.5">
         <span class="px-2.5 py-1 rounded-xl bg-gold-500 text-burgundy-950 font-mono font-extrabold text-xs" id="floating-cart-qty">0</span>
-        <span class="font-extrabold text-xs sm:text-sm">Ver Sacola & Enviar Pedido</span>
+        <span class="font-extrabold text-xs sm:text-sm">Ver Sacola &amp; Enviar Pedido</span><span class="na-selo-sacola px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold">tem pedido!</span>
       </div>
       <span id="floating-cart-total" class="font-mono font-extrabold text-sm sm:text-base text-gold-400">R$ 0,00</span>
     </button>
@@ -241,7 +317,7 @@
     <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-lg rounded-3xl border border-stone-200 dark:border-white/10 shadow-2xl overflow-hidden animate-slide-up">
       <div class="relative h-48 bg-burgundy-950">
         <img id="detail-prod-img" src="" alt="" onerror="window.applyFallbackImg && window.applyFallbackImg(this)" class="w-full h-full object-cover" />
-        <button type="button" onclick="closeProductDetailModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/65 hover:bg-black text-white flex items-center justify-center font-bold">✕</button>
+        <button type="button" onclick="closeProductDetailModal()" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/65 hover:bg-black text-white flex items-center justify-center font-bold">✕</button>
       </div>
 
       <div id="detail-prod-body" class="p-5 space-y-4 max-h-[62vh] overflow-y-auto text-xs sm:text-sm"></div>
@@ -268,7 +344,7 @@
           <h2 class="font-bold text-base">🛒 Sua Sacola • <span id="cart-modal-mesa" class="text-gold-400">MESA 01</span></h2>
           <p class="text-[11px] text-stone-300">Confira os itens e envie direto para o balcão.</p>
         </div>
-        <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+        <button type="button" onclick="closeCartDrawer()" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
@@ -282,17 +358,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-200 dark:border-white/10">
           <div>
             <label for="checkout-customer-name" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">Seu Nome *</label>
-            <input id="checkout-customer-name" type="text" placeholder="Ex: João Silva" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10" />
+            <input id="checkout-customer-name" type="text" maxlength="60" autocomplete="name" placeholder="Ex: João Silva" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10" />
           </div>
           <div>
-            <label for="checkout-customer-whatsapp" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">WhatsApp (Opcional)</label>
-            <input id="checkout-customer-whatsapp" type="tel" inputmode="tel" placeholder="(11) 99999-9999" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10 font-mono" />
+            <label for="checkout-customer-whatsapp" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">WhatsApp *</label>
+            <input id="checkout-customer-whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(62) 99999-9999" class="w-full px-3 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10 font-mono" />
           </div>
         </div>
 
         <div>
           <label for="checkout-general-notes" class="block text-[10px] font-extrabold uppercase text-stone-500 mb-1">Observações Gerais do Pedido</label>
-          <textarea id="checkout-general-notes" rows="2" placeholder="Ex: Sem açúcar, talheres na mesa..." class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10"></textarea>
+          <textarea id="checkout-general-notes" rows="2" maxlength="300" placeholder="Ex: Sem açúcar, talheres na mesa..." class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10"></textarea>
         </div>
       </div>
 
@@ -301,6 +377,7 @@
           <span id="cart-total-label" class="text-xs font-extrabold text-stone-500">Total do Pedido</span>
           <span id="cart-checkout-total" class="font-mono font-extrabold text-xl text-burgundy-900 dark:text-gold-400">R$ 0,00</span>
         </div>
+        <p class="text-center text-[11px] font-bold text-stone-500 dark:text-stone-300">💵 Pagamento no caixa: você paga no caixa ao fechar sua conta. Não há pagamento pelo aplicativo.</p>
         <button type="button" id="submit-order-btn" onclick="submitCustomerOrder()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition disabled:opacity-60 disabled:cursor-wait">
           ✅ Enviar Pedido para o Balcão
         </button>
@@ -318,13 +395,16 @@
           <h2 class="font-bold text-base">🧾 Meus Pedidos</h2>
           <p class="text-[11px] text-stone-300">Acompanhe o preparo e o valor final após a pesagem.</p>
         </div>
-        <button type="button" onclick="closeMyOrdersModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
+        <button type="button" onclick="closeMyOrdersModal()" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">✕</button>
       </div>
       <div class="px-4 sm:px-5 pt-3 pb-1 border-b border-stone-200 dark:border-white/10 bg-stone-50/70 dark:bg-surface-elevatedDark/40">
         <div class="flex gap-2">
           <input id="my-orders-search-input" type="text" oninput="renderMyOrdersList()" placeholder="🔎 Buscar pedido pelo número (ex: 0001 ou 1) ou item..." class="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/15 text-xs font-mono font-bold focus:outline-none focus:border-gold-500" />
           <button type="button" onclick="document.getElementById('my-orders-search-input').value=''; renderMyOrdersList();" class="px-3 py-2 rounded-xl bg-stone-200 dark:bg-surface-elevatedDark text-xs font-bold">Limpar</button>
         </div>
+      </div>
+      <div class="px-4 sm:px-5 pt-3">
+        <button type="button" id="btn-notif-pronto" onclick="pedirPermissaoNotificacaoPronto()" class="hidden w-full py-2.5 rounded-xl bg-burgundy-900 text-gold-400 font-extrabold text-xs shadow disabled:opacity-70">🔔 Avisar neste celular quando ficar pronto</button>
       </div>
       <div id="my-orders-list" class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs"></div>
     </div>
@@ -407,6 +487,72 @@
 
     const ID_SEGURO = /^[A-Za-z0-9_-]{1,80}$/;
 
+    // Varredura 26/12/2026: helpers puros (busca sem acento, telefone,
+    // unidade segura, URL base, horario da loja, codigo do pedido).
+    function normalizarTextoBusca(v) {
+      return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+    // Telefone BR: DDD valido (11-99, sem zero) + fixo 8 digitos ou celular
+    // 9 digitos comecando em 9. Aceita com ou sem codigo do pais 55.
+    function telefoneValidoBR(v) {
+      let d = String(v || '').replace(/\D/g, '');
+      if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+      if (d.length !== 10 && d.length !== 11) return false;
+      const ddd = Number(d.slice(0, 2));
+      if (!(ddd >= 11 && ddd <= 99) || d[0] === '0' || d[1] === '0') return false;
+      const numero = d.slice(2);
+      if (/^(\d)\1+$/.test(d)) return false; // 11111111111 e afins
+      return numero.length === 8 ? /^[2-5]/.test(numero) : numero.startsWith('9');
+    }
+    function nomeValidoCliente(v) {
+      const n = String(v || '').trim().replace(/\s+/g, ' ');
+      return n.length >= 2 && /[A-Za-z\u00C0-\u00FF]/.test(n);
+    }
+    const UNIDADES_ESTOQUE = ['un', 'kg', 'pct', 'cx', 'L'];
+    function unidadeSegura(u) { return UNIDADES_ESTOQUE.includes(String(u || '')) ? String(u) : 'un'; }
+    const BASE_MENU_URL_PADRAO = 'https://panificadoranovaaliancabnf-hub.github.io/Novaalian-a.20.1/';
+    // A URL antiga /Novaalian-a/ da 404: rejeitada em qualquer caminho,
+    // devolvendo o padrao. So https, sem parametros grudados.
+    function sanitizarBaseMenuUrlCliente(valor) {
+      let v = String(valor || '').trim();
+      if (!v || /\s/.test(v)) return BASE_MENU_URL_PADRAO;
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v;
+      try {
+        const u = new URL(v);
+        if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.') || u.username) return BASE_MENU_URL_PADRAO;
+        if (/^\/novaalian-a\/?$/i.test(u.pathname)) return BASE_MENU_URL_PADRAO;
+        u.protocol = 'https:';
+        u.search = ''; u.hash = '';
+        if (!u.pathname.endsWith('/')) u.pathname += '/';
+        return u.toString();
+      } catch (e) { return BASE_MENU_URL_PADRAO; }
+    }
+    function sanitizarHorarioLoja(cfg) {
+      const c = cfg && typeof cfg === 'object' ? cfg : {};
+      const hora = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? String(v) : '';
+      const open = hora(c.open); const close = hora(c.close);
+      return { enabled: c.enabled === true && Boolean(open && close), open, close };
+    }
+    function lojaAbertaAgora(horario, agora) {
+      const h = sanitizarHorarioLoja(horario);
+      if (!h.enabled) return true; // sem horario configurado, nada muda
+      const d = agora instanceof Date ? agora : new Date();
+      const atual = d.getHours() * 60 + d.getMinutes();
+      const ini = Number(h.open.slice(0, 2)) * 60 + Number(h.open.slice(3));
+      const fim = Number(h.close.slice(0, 2)) * 60 + Number(h.close.slice(3));
+      if (ini === fim) return true;
+      return ini < fim ? (atual >= ini && atual < fim) : (atual >= ini || atual < fim);
+    }
+    // Codigo curto unico do pedido (M5): mesa + tempo + aleatorio. Dois
+    // celulares ao mesmo tempo nao geram o mesmo codigo.
+    function gerarCodigoPedido(mesa) {
+      const tempo = Date.now().toString(36).toUpperCase().slice(-4);
+      let ale = '';
+      const alfabeto = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      for (let i = 0; i < 3; i++) ale += alfabeto[Math.floor(Math.random() * alfabeto.length)];
+      return `${String(mesa || '01').padStart(2, '0')}-${tempo}${ale}`;
+    }
+
     // v20.1: sanitiza UM produto vindo de localStorage/Firestore. Sem id
     // válido, gera id determinístico (posição no catálogo) — nunca aleatório,
     // para o estoque e o cardápio não perderem o vínculo a cada recarga.
@@ -424,7 +570,7 @@
         description: String(p.description ?? '').slice(0, 300),
         sellMode: ['unit', 'kg', '100g'].includes(p.sellMode) ? p.sellMode : 'unit',
         price: Number.isFinite(Number(p.price)) ? Math.max(0, Number(p.price)) : 0,
-        avgUnitWeightGrams: Number(p.avgUnitWeightGrams) || 0,
+        avgUnitWeightGrams: Math.min(100000, Math.max(0, Number(p.avgUnitWeightGrams) || 0)),
         available: p.available !== false,
         barcode: String(p.barcode || '').trim().slice(0, 64),
         image: safeImgSrc(p.image),
@@ -677,17 +823,21 @@
         const arr = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
         // v20.1: sacola corrompida (item nulo, qty inválida, adicional nulo)
         // não pode quebrar o total nem o render — normaliza ou descarta.
-        if (Array.isArray(arr)) state.cart = arr.filter(it => it && it.productId && Number(it.qty) > 0).map(it => ({
+        if (Array.isArray(arr)) state.cart = arr.filter(it => it && it.productId && String(it.name || '').trim()
+          && Number(it.qty) > 0 && Number(it.qty) <= 99
+          && Number(it.unitPrice) >= 0 && Number(it.basePrice) >= 0
+          && Number.isFinite(Number(it.unitPrice)) && Number.isFinite(Number(it.basePrice))).map(it => ({
           ...it,
           productId: String(it.productId),
-          name: String(it.name || ''),
-          qty: Math.max(1, Math.floor(Number(it.qty) || 1)),
-          unitPrice: Number(it.unitPrice) || 0,
-          basePrice: Number(it.basePrice) || 0,
+          name: String(it.name || '').trim().slice(0, 120),
+          qty: Math.min(99, Math.max(1, Math.floor(Number(it.qty) || 1))),
+          unitPrice: Math.max(0, Number(it.unitPrice) || 0),
+          basePrice: Math.max(0, Number(it.basePrice) || 0),
+          avgUnitWeightGrams: Math.min(100000, Math.max(0, Number(it.avgUnitWeightGrams) || 0)),
           sellMode: ['unit', 'kg', '100g'].includes(it.sellMode) ? it.sellMode : 'unit',
-          variant: String(it.variant || ''),
-          notes: String(it.notes || ''),
-          addons: Array.isArray(it.addons) ? it.addons.filter(a => a && a.name).map(a => ({ name: String(a.name), price: Number(a.price) || 0 })) : []
+          variant: String(it.variant || '').slice(0, 60),
+          notes: String(it.notes || '').slice(0, 120),
+          addons: Array.isArray(it.addons) ? it.addons.filter(a => a && a.name && Number(a.price) >= 0).map(a => ({ name: String(a.name).slice(0, 60), price: Math.max(0, Number(a.price) || 0) })) : []
         }));
       } catch (e) { state.cart = []; }
     }
@@ -704,13 +854,26 @@
     const MESA_LOCK_KEY = 'nova_alianca_mesa_lock_v1';
     function mesaTokenFor(mesa) { return 'm' + normalizeMesa(mesa); } // token estável por mesa: o QR impresso é sempre o mesmo
     function tokenToMesa(token) {
-      const m = String(token || '').trim().toLowerCase().match(/^m(\d{1,2})$/);
-      return m ? normalizeMesa(m[1]) : null;
+      // So o formato dos QRs impressos (folha 01-20): m01..m20 exatos.
+      // Fora disso (m00, m21, m99, m5...) e token invalido: ignorado por
+      // inteiro, nunca convertido/clampado para uma mesa valida.
+      const m = String(token || '').trim().toLowerCase().match(/^m(0[1-9]|1[0-9]|20)$/);
+      return m ? m[1] : null;
     }
     function loadMesaLock() {
       try {
         const l = JSON.parse(localStorage.getItem(MESA_LOCK_KEY) || 'null');
-        if (l && l.mesa) return { mesa: normalizeMesa(l.mesa), token: String(l.token || mesaTokenFor(l.mesa)), source: l.source || 'qr' };
+        if (l && l.mesa) {
+          const mesa = normalizeMesa(l.mesa);
+          // Trava so vale se veio do QR escaneado e a mesa existe (01-20).
+          // Trava antiga gravada por ?mesa= digitado (source 'url') nao
+          // vale mais: a pessoa escaneia o QR da mesa para travar.
+          if (l.source === 'url' || !/^(0[1-9]|1[0-9]|20)$/.test(mesa) || mesa !== String(l.mesa).trim().padStart(2, '0')) {
+            saveMesaLock(null);
+            return null;
+          }
+          return { mesa, token: String(l.token || mesaTokenFor(mesa)), source: l.source || 'qr' };
+        }
       } catch (e) {}
       return null;
     }
@@ -738,26 +901,39 @@
       return clean.toUpperCase();
     }
 
+    // ?mesa= digitado sem token de QR: nunca trava; so gera o aviso honesto
+    // na abertura (ver DOMContentLoaded) orientando escanear o QR da mesa.
+    let mesaDigitadaSemToken = null;
     function detectInitialMesa() {
       const params = new URLSearchParams(window.location.search);
       const qrToken = params.get('qr') || params.get('scan') || '';
       const tokenMesa = qrToken ? tokenToMesa(qrToken) : null;
       const queryMesa = params.get('mesa') || params.get('table');
+      if (queryMesa && !qrToken) mesaDigitadaSemToken = queryMesa;
       const lock = loadMesaLock();
+      // QR com token invalido e ignorado por inteiro (inclusive o ?mesa=
+      // que vier junto): so token valido troca/trava a mesa.
+      if (qrToken && !tokenMesa) {
+        if (lock) return lock.mesa;
+        try {
+          const savedMesa = localStorage.getItem('nova_alianca_client_mesa_v1');
+          if (savedMesa) return normalizeMesa(savedMesa);
+        } catch (e) {}
+        return '01';
+      }
       // v3: QR escaneado tem prioridade e trava a mesa na hora
-      if (qrToken && (tokenMesa || queryMesa)) {
-        const mesa = normalizeMesa(tokenMesa || queryMesa);
-        lockMesa(mesa, qrToken, 'qr');
-        return mesa;
+      if (qrToken && tokenMesa) {
+        lockMesa(tokenMesa, qrToken, 'qr');
+        return tokenMesa;
       }
-      // v3: com a mesa travada, ?mesa= digitado na URL é ignorado
+      // Com a mesa travada pelo QR, recarregar (com ou sem ?mesa= digitado)
+      // mantem a trava; so o QR de outra mesa troca.
       if (lock) return lock.mesa;
-      // v3: chegou com ?mesa= (QR antigo já impresso, sem token, ou link) → trava nela
-      if (queryMesa) {
-        const mesa = normalizeMesa(queryMesa);
-        lockMesa(mesa, mesaTokenFor(mesa), 'url');
-        return mesa;
-      }
+      // Sem trava e sem token de QR (?mesa= digitado ou link sem mesa):
+      // NAO trava nem libera pedido de mesa. A folha de QRs 01-20 tem
+      // token, entao nao existe ramo legado sem token. Fica o modo sem
+      // mesa de hoje (banner pede para escanear o QR; envio bloqueado
+      // ate travar pelo QR).
       try {
         const savedMesa = localStorage.getItem('nova_alianca_client_mesa_v1');
         if (savedMesa) return normalizeMesa(savedMesa);
@@ -780,7 +956,9 @@
       detailVariant: '',
       detailAddons: new Set(),
       detailNotes: '',
-      editingCartItemId: null // v8 (item 17): linha da sacola em edição no modal
+      editingCartItemId: null, // v8 (item 17): linha da sacola em edição no modal
+      storeHours: { enabled: false, open: '', close: '' },
+      catalogoConfiavel: false // true apos leitura local do ADM ou da nuvem
     };
 
     const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -807,7 +985,7 @@
         if (obj && typeof obj === 'object') {
           state.stock = {};
           for (const [pid, rec] of Object.entries(obj)) {
-            if (rec && Number.isFinite(Number(rec.qty))) state.stock[pid] = { productId: pid, qty: Number(rec.qty), min: Number(rec.min) || 0, unit: String(rec.unit || 'un'), updatedAt: Number(rec.updatedAt) || 0 };
+            if (rec && Number.isFinite(Number(rec.qty))) state.stock[pid] = { productId: pid, qty: Number(rec.qty), min: Number(rec.min) || 0, unit: unidadeSegura(rec.unit), updatedAt: Number(rec.updatedAt) || 0 };
           }
         }
       } catch (e) { state.stock = {}; }
@@ -836,6 +1014,13 @@
           if (Array.isArray(data.products)) {
             state.products = sanitizarCatalogo(data.products);
             incluirCategoriasOrfas(state.categories, state.products);
+            state.catalogoConfiavel = true;
+          }
+          if (data.config && typeof data.config === 'object') {
+            // baseMenuUrl do estado compartilhado nunca e usada pelo cliente
+            // (e a URL morta /Novaalian-a/ e descartada aqui tambem).
+            void sanitizarBaseMenuUrlCliente(data.config.baseMenuUrl);
+            state.storeHours = sanitizarHorarioLoja(data.config.storeHours);
           }
           // v20.1: fotos inline (v20) migram para o mapa; o estado em memória
           // continua com a foto anexada.
@@ -908,8 +1093,10 @@
           tables: existing.tables || state.tables,
           orders: prunedOrders,
           auditLog: existing.auditLog || [],
-          adminPin: existing.adminPin || '1234',
-          config: existing.config || { baseMenuUrl: window.location.href.split('?')[0] },
+          // Cliente NUNCA grava PIN nem config/baseMenuUrl no estado
+          // compartilhado (o PIN vive so no hash do aparelho do balcao).
+          ...(existing.config && typeof existing.config === 'object'
+            ? { config: { storeHours: sanitizarHorarioLoja(existing.config.storeHours) } } : {}),
           updatedAt: Date.now()
         };
         // v20.1: se a cota estourar, salva só o essencial (meus pedidos +
@@ -965,8 +1152,9 @@
       const banner = document.getElementById('sync-error-banner');
       if (dot) dot.className = `w-2 h-2 rounded-full inline-block ${status === 'live' ? 'bg-emerald-400' : status === 'error' ? 'bg-red-400' : 'bg-stone-400'}`;
       if (label) {
+        const pendentes = loadPendingOrders().length;
         label.textContent = status === 'live'
-          ? `Firebase ao vivo • ${window.NOVA_ALIANCA_FIREBASE_CONFIG?.projectId || ''}`.trim()
+          ? (pendentes ? `Conectado ao balcão • ${pendentes} pedido(s) aguardando envio` : 'Conectado ao balcão em tempo real')
           : status === 'error'
             ? 'Falha na sincronização — tentando de novo'
             : 'Sem conexão — pedidos ficam na fila';
@@ -1012,7 +1200,19 @@
         const remaining = [];
         let sentAny = false;
         for (const o of pending) {
+          if (JSON.stringify(o).length > 950000) {
+            const localGrande = state.orders.find(x => x.id === o.id);
+            if (localGrande) { localGrande.pendingSync = false; localGrande.syncErro = 'Pedido grande demais para enviar. Fale com o balcão.'; persistOrdersToLocal(localGrande); }
+            showToast('Um pedido ficou grande demais e não pôde ser enviado. Fale com o balcão.', 'error');
+            continue;
+          }
           const ok = await pushOrderToFirebase({ ...o, pendingSync: false });
+          if (o.__erroPermanente) {
+            const localPerm = state.orders.find(x => x.id === o.id);
+            if (localPerm) { localPerm.pendingSync = false; localPerm.syncErro = 'O balcão recusou este pedido. Fale com um atendente.'; persistOrdersToLocal(localPerm); }
+            showToast('Um pedido foi recusado pelo sistema e saiu da fila. Fale com o balcão.', 'error');
+            continue;
+          }
           if (ok) {
             sentAny = true;
             const local = state.orders.find(x => x.id === o.id);
@@ -1058,19 +1258,48 @@
       bridgeRetryDelayIdx += 1;
       bridgeRetryTimer = setTimeout(() => { bridgeRetryTimer = null; initClientFirebaseBridge(); }, delay);
     }
+    const escutasMeusPedidos = new Map();
+    function escutarMeusPedidos() {
+      const bridge = window.__novaAliancaClientFirestore;
+      if (!bridge || !bridge.onSnapshot || !bridge.doc) return;
+      const ids = [...new Set((state.myOrderIds || []).map(String))].slice(0, 50);
+      for (const [id, parar] of [...escutasMeusPedidos.entries()]) {
+        if (!ids.includes(id)) { try { parar(); } catch (e) {} escutasMeusPedidos.delete(id); }
+      }
+      ids.forEach(id => {
+        if (escutasMeusPedidos.has(id)) return;
+        const parar = bridge.onSnapshot(bridge.doc(bridge.db, 'nova_alianca_orders', id), (snap) => {
+          if (snap.exists()) {
+            const ro = { id: snap.id, ...snap.data() };
+            if (ro.serverReceivedAt && typeof ro.serverReceivedAt === 'object' && ro.serverReceivedAt.seconds) {
+              ro.serverReceivedAt = ro.serverReceivedAt.seconds * 1000;
+            }
+            recalculateOrderTotals(ro);
+            const idx = state.orders.findIndex(o => o && o.id === ro.id);
+            if (idx >= 0) state.orders[idx] = { ...state.orders[idx], ...ro, pendingSync: false };
+            else state.orders.unshift(ro);
+            state.orders.sort((a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0));
+            state.orders = state.orders.slice(0, 200);
+          }
+          if (clientSyncStatus !== 'live') setSyncState('live');
+          renderAll();
+        }, (err) => { setSyncState('error'); console.warn('Falha na sincronização dos meus pedidos:', err); });
+        escutasMeusPedidos.set(id, parar);
+      });
+    }
     async function initClientFirebaseBridge() {
       const cfg = window.NOVA_ALIANCA_FIREBASE_CONFIG;
       if (!cfg || !cfg.projectId || !cfg.apiKey) { setSyncState('offline'); return; }
       if (bridgeInitInProgress) return;
       bridgeInitInProgress = true;
       try {
-        const [{ initializeApp, getApps }, { getFirestore, collection, onSnapshot, doc, setDoc, query, orderBy, limit, runTransaction, getDoc }] = await Promise.all([
+        const [{ initializeApp, getApps }, { getFirestore, collection, onSnapshot, doc, setDoc, runTransaction, getDoc }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
         ]);
         const app = getApps().length ? getApps()[0] : initializeApp(cfg);
         const db = getFirestore(app);
-        window.__novaAliancaClientFirestore = { db, doc, setDoc, runTransaction, getDoc }; // v20: transação p/ baixa de estoque
+        window.__novaAliancaClientFirestore = { db, doc, setDoc, runTransaction, getDoc, onSnapshot }; // v20: transação p/ baixa de estoque
 
         onSnapshot(doc(db, 'nova_alianca_config', 'menu'), (snap) => {
           if (!snap.exists()) return;
@@ -1084,7 +1313,10 @@
           if (Array.isArray(remote.products)) {
             state.products = sanitizarCatalogo(remote.products);
             incluirCategoriasOrfas(state.categories, state.products);
+            state.catalogoConfiavel = true;
           }
+          void sanitizarBaseMenuUrlCliente(remote.baseMenuUrl); // URL morta da nuvem nunca e usada
+          state.storeHours = sanitizarHorarioLoja(remote.storeHours);
           // v20.1: foto que veio da nuvem e não está no mapa entra no mapa.
           {
             const mapa = carregarMapaImagens();
@@ -1109,25 +1341,17 @@
           const novo = {};
           snap.forEach(d => {
             const r = d.data() || {};
-            novo[d.id] = { productId: d.id, qty: Number(r.qty) || 0, min: Number(r.min) || 0, unit: String(r.unit || 'un'), updatedAt: Number(r.updatedAt) || 0 };
+            novo[d.id] = { productId: d.id, qty: Number(r.qty) || 0, min: Number(r.min) || 0, unit: unidadeSegura(r.unit), updatedAt: Number(r.updatedAt) || 0 };
           });
           state.stock = novo;
           salvarCacheEstoque();
           renderAll();
         }, (err) => { console.warn('Falha na sincronização do estoque:', err); });
 
-        onSnapshot(query(collection(db, 'nova_alianca_orders'), orderBy('createdAt', 'desc'), limit(200)), (snap) => {
-          const byId = new Map(state.orders.filter(o => o && o.id).map(o => [o.id, o]));
-          snap.forEach(d => {
-            const ro = { id: d.id, ...d.data() };
-            recalculateOrderTotals(ro);
-            const prev = byId.get(ro.id);
-            byId.set(ro.id, prev ? { ...prev, ...ro } : ro);
-          });
-          state.orders = Array.from(byId.values()).sort((a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0)).slice(0, 200); // v2: poda — não acumular histórico infinito
-          if (clientSyncStatus !== 'live') setSyncState('live');
-          renderAll();
-        }, (err) => { setSyncState('error'); console.warn('Falha na sincronização dos pedidos:', err); });
+        // G3: o cliente escuta SOMENTE os proprios pedidos (IDs guardados
+        // neste aparelho). Sem ID, nao escuta colecao nenhuma — nome e
+        // telefone dos outros clientes nao chegam a este celular.
+        escutarMeusPedidos();
 
         setSyncState('live');
         bridgeInitInProgress = false;
@@ -1178,6 +1402,7 @@
           body: JSON.stringify({ fields: toFirestoreFields(order) }),
           ...(ctrl ? { signal: ctrl.signal } : {})
         });
+        if (res.status === 400) order.__erroPermanente = true;
         return res.ok || res.status === 409;
       } catch (e) { return false; }
       finally { clearTimeout(timer); }
@@ -1228,7 +1453,12 @@
       if (bridge && bridge.runTransaction && controlados.length) {
         try {
           const novos = {};
-          await bridge.runTransaction(bridge.db, async (tx) => {
+          let jaBaixado = false;
+          const transacao = bridge.runTransaction(bridge.db, async (tx) => {
+            const orderRef = bridge.doc(bridge.db, 'nova_alianca_orders', order.id);
+            const snapPedido = await tx.get(orderRef);
+            const existente = snapPedido.exists() ? snapPedido.data() : null;
+            if (existente && existente.stockBaixado) { jaBaixado = true; return; }
             for (const pid of controlados) {
               const ref = bridge.doc(bridge.db, 'nova_alianca_stock', pid);
               const snap = await tx.get(ref);
@@ -1237,8 +1467,13 @@
               novos[pid] = atual - itens[pid];
             }
             for (const pid of controlados) tx.set(bridge.doc(bridge.db, 'nova_alianca_stock', pid), { productId: pid, qty: novos[pid], updatedAt: Date.now() }, { merge: true });
-            tx.set(bridge.doc(bridge.db, 'nova_alianca_orders', order.id), { ...JSON.parse(JSON.stringify(order)), stockBaixado: true, updatedAt: Date.now() }, { merge: true });
+            // Pedido que ja existe na nuvem (reenvio) NUNCA e sobrescrito:
+            // so a marca de baixa entra. Status/itens/total ficam os de la.
+            if (existente) tx.set(orderRef, { stockBaixado: true, stockPendente: false, updatedAt: Date.now() }, { merge: true });
+            else tx.set(orderRef, { ...JSON.parse(JSON.stringify(order)), stockBaixado: true, updatedAt: Date.now() });
           });
+          await Promise.race([transacao, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout-estoque')), 25000))]);
+          if (jaBaixado) { order.stockBaixado = true; return { sent: true }; }
           order.stockBaixado = true;
           controlados.forEach(pid => { if (state.stock[pid]) state.stock[pid].qty = novos[pid]; });
           salvarCacheEstoque();
@@ -1260,12 +1495,23 @@
       const bridge = window.__novaAliancaClientFirestore;
       if (bridge) {
         try {
+          // Create-only: se o pedido ja existe na nuvem, o reenvio NAO
+          // sobrescreve status/impresso/total com a copia velha da fila.
+          if (bridge.getDoc) {
+            const snap = await Promise.race([
+              bridge.getDoc(bridge.doc(bridge.db, 'nova_alianca_orders', order.id)),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 25000))
+            ]);
+            if (snap.exists()) return true;
+          }
+          const limpo = JSON.parse(JSON.stringify(order));
+          delete limpo.__erroPermanente;
           await Promise.race([
-            bridge.setDoc(bridge.doc(bridge.db, 'nova_alianca_orders', order.id), order, { merge: true }),
+            bridge.setDoc(bridge.doc(bridge.db, 'nova_alianca_orders', order.id), limpo),
             new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 25000))
           ]);
           return true;
-        } catch (e) { /* cai para a rota REST abaixo */ }
+        } catch (e) { /* cai para a rota REST abaixo (create + 409) */ }
       }
       return pushOrderToFirebaseViaRest(order);
     }
@@ -1344,28 +1590,8 @@
     // =========================================================================
     // 3. TABLE SELECTION & MENU RENDERING
     // =========================================================================
-    window.onClientMesaChange = (val) => {
-      if (isMesaLocked()) {
-        renderMesaHeader(); // devolve o seletor para a mesa travada
-        showToast('🔒 Mesa travada pelo QR Code. Para trocar de mesa, escaneie o QR Code da outra mesa.', 'error');
-        return;
-      }
-      state.mesa = normalizeMesa(val);
-      try { localStorage.setItem('nova_alianca_client_mesa_v1', state.mesa); } catch (e) {}
-      lockMesa(state.mesa, mesaTokenFor(state.mesa), 'manual'); // v3: escolheu a mesa sem QR? Travou nela.
-      renderMesaHeader();
-      renderMyOrdersBadge();
-      showToast(`Mesa ${state.mesa} confirmada e travada. Para trocar, escaneie outro QR.`, 'info');
-    };
-
     function renderMesaHeader() {
       const locked = isMesaLocked();
-      const sel = document.getElementById('client-mesa-select');
-      if (sel) {
-        sel.value = state.mesa;
-        sel.disabled = locked;
-        sel.title = locked ? 'Mesa travada pelo QR Code — escaneie o QR de outra mesa para trocar' : 'Escolha sua mesa';
-      }
       const _hmp = document.getElementById('header-mesa-pill'); if (_hmp) _hmp.textContent = `${locked ? '🔒 ' : ''}MESA ${state.mesa}`;
       const _cmm = document.getElementById('cart-modal-mesa'); if (_cmm) _cmm.textContent = `MESA ${state.mesa}`;
 
@@ -1374,14 +1600,16 @@
       document.getElementById('table-inactive-banner')?.classList.toggle('hidden', isActive);
       // v7 (item 7): sem trava de QR, avisa que é preciso escanear antes de pedir
       document.getElementById('no-qr-banner')?.classList.toggle('hidden', locked);
-      // v7 (item 8): mesa inativa desabilita o envio (a trava de duplo envio continua valendo)
-      const _sb = document.getElementById('submit-order-btn');
-      if (_sb) _sb.disabled = !isActive || isSubmittingOrder;
-      const hint = document.getElementById('client-mesa-status-hint');
-      if (hint) {
-        hint.textContent = !isActive ? 'Mesa inativa no momento' : locked ? '🔒 Mesa travada pelo QR Code' : 'Mesa ativa — escolha e ela será travada';
-        hint.className = `text-[11px] font-semibold ${!isActive ? 'text-red-300' : locked ? 'text-gold-400' : 'text-emerald-300'}`;
+      // Horario opcional da loja (desligado por padrao): fora do horario,
+      // aviso claro e envio desabilitado. Sem horario, nada muda.
+      const aberta = lojaAbertaAgora(state.storeHours);
+      const bannerFechada = document.getElementById('store-closed-banner');
+      if (bannerFechada) {
+        bannerFechada.classList.toggle('hidden', aberta);
+        if (!aberta) bannerFechada.textContent = `🌙 Loja fechada agora. Horário de atendimento: ${state.storeHours.open} às ${state.storeHours.close}. Você pode ver o cardápio, mas o pedido só pode ser enviado no horário de funcionamento.`;
       }
+      const _sb = document.getElementById('submit-order-btn');
+      if (_sb) _sb.disabled = !isActive || !aberta || isSubmittingOrder;
     }
 
     function renderCategoryTabs() {
@@ -1416,11 +1644,11 @@
 
     function renderMenu() {
       renderCategoryTabs();
-      const q = (document.getElementById('menu-search-input')?.value || '').trim().toLowerCase();
+      const q = normalizarTextoBusca(document.getElementById('menu-search-input')?.value || '');
       const availableProducts = state.products.filter(p => p.available !== false);
       const filtered = availableProducts.filter(p => {
         const catOk = state.selectedCategory === 'Todos' || p.category === state.selectedCategory;
-        const qOk = !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        const qOk = !q || normalizarTextoBusca(p.name).includes(q) || normalizarTextoBusca(p.description || '').includes(q) || normalizarTextoBusca(p.category).includes(q);
         return catOk && qOk;
       });
 
@@ -1551,12 +1779,12 @@
           <div>
             <div class="font-extrabold text-xs">${pr.isW ? 'Quantidade de porções / unidades' : 'Quantidade'}</div>
             ${pr.isW ? `<div class="text-[11px] font-mono text-amber-700 dark:text-gold-400">Peso estimado: ${formatGrams(pr.estimatedWeightGrams)}</div>` : ''}
-            ${estoqueClienteControlado(prod.id) ? `<div class="text-[11px] font-mono ${estoqueClienteDisponivel(prod.id) <= 0 ? 'text-red-600' : 'text-stone-500'}">Estoque: ${estoqueClienteDisponivel(prod.id)} ${state.stock[prod.id]?.unit || 'un'} disponível(is)</div>` : ''}
+            ${estoqueClienteControlado(prod.id) ? `<div class="text-[11px] font-mono ${estoqueClienteDisponivel(prod.id) <= 0 ? 'text-red-600' : 'text-stone-500'}">Estoque: ${estoqueClienteDisponivel(prod.id)} ${escapeHtml(unidadeSegura(state.stock[prod.id]?.unit))} disponível(is)</div>` : ''}
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="stepDetailQty(-1)" class="w-8 h-8 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">-</button>
+            <button type="button" onclick="stepDetailQty(-1)" class="w-10 h-10 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">-</button>
             <span class="font-mono font-extrabold text-sm w-8 text-center">${pr.qty}</span>
-            <button type="button" onclick="stepDetailQty(1)" class="w-8 h-8 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">+</button>
+            <button type="button" onclick="stepDetailQty(1)" class="w-10 h-10 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">+</button>
           </div>
         </div>
 
@@ -1594,7 +1822,7 @@
 
         <div>
           <label for="detail-item-notes" class="block text-[11px] font-extrabold uppercase text-stone-500 mb-1">Observações do Item</label>
-          <input id="detail-item-notes" type="text" value="${escapeHtml(state.detailNotes)}" oninput="state.detailNotes = this.value" placeholder="Ex: Bem tostado, sem cebola..." class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10 text-xs" />
+          <input id="detail-item-notes" type="text" maxlength="120" value="${escapeHtml(state.detailNotes)}" oninput="state.detailNotes = this.value" placeholder="Ex: Bem tostado, sem cebola..." class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10 text-xs" />
         </div>
       `;
     }
@@ -1736,7 +1964,7 @@
           return;
         }
       }
-      const notes = (document.getElementById('detail-item-notes')?.value ?? state.detailNotes ?? '').trim();
+      const notes = (document.getElementById('detail-item-notes')?.value ?? state.detailNotes ?? '').trim().slice(0, 120);
 
       const newItem = {
         cartItemId: `ci_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1796,9 +2024,62 @@
       document.getElementById('floating-cart-qty').textContent = count;
       document.getElementById('floating-cart-total').textContent = `${hasWeight ? '~ ' : ''}${formatBRL(total)}`;
       document.getElementById('floating-cart-bar').classList.toggle('hidden', count === 0);
+      // 26/12/2026 (Fabio): com item na sacola, o botao da sacola (topo e
+      // barra de baixo) e o finalizar dentro da sacola PISCAM bem visivel
+      // no celular, com contador+total; esvaziou/finalizou, para. Um unico
+      // finalizar, com a trava de duplo envio que ja existia.
+      const temItem = count > 0;
+      ['btn-sacola-header', 'btn-floating-cart'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle('na-pisca-sacola', temItem);
+      });
+      const btnFinalizar = document.getElementById('submit-order-btn');
+      if (btnFinalizar) btnFinalizar.classList.toggle('na-pisca-finalizar', temItem && !isSubmittingOrder);
+      const sacola = document.getElementById('btn-sacola-header');
+      if (sacola) sacola.setAttribute('aria-label', temItem
+        ? `Abrir a sacola: ${count} item(ns), total ${formatBRL(total)}`
+        : 'Abrir a sacola');
     }
 
+    // Revalida a sacola contra o catalogo atual: preco/nome/adicionais
+    // atualizados; produto excluido/pausado sai (so com catalogo confiavel,
+    // para nao apagar a sacola antes da nuvem carregar).
+    function revalidarSacola() {
+      const removidos = []; let ajustouPreco = false;
+      const nova = [];
+      for (const it of state.cart) {
+        const prod = state.products.find(x => x.id === it.productId);
+        if (!prod || prod.available === false) {
+          if (state.catalogoConfiavel) { removidos.push(it.name); continue; }
+          nova.push(it); continue;
+        }
+        const precoAntes = Number(it.basePrice) || 0;
+        it.name = prod.name;
+        it.basePrice = Math.max(0, Number(prod.price) || 0);
+        it.sellMode = prod.sellMode || 'unit';
+        it.avgUnitWeightGrams = Math.min(100000, Math.max(0, Number(prod.avgUnitWeightGrams) || 0));
+        it.qty = Math.min(99, Math.max(1, Math.floor(Number(it.qty) || 1)));
+        if (Array.isArray(prod.variants) && prod.variants.length && !prod.variants.includes(it.variant)) it.variant = prod.variants[0];
+        it.addons = (it.addons || []).map(a => {
+          const atual = (prod.addons || []).find(x => x.name === a.name);
+          return atual ? { name: atual.name, price: Math.max(0, Number(atual.price) || 0) } : null;
+        }).filter(Boolean);
+        if (!isWeightMode(it.sellMode)) it.unitPrice = Number((it.basePrice + it.addons.reduce((s, a) => s + a.price, 0)).toFixed(2));
+        recomputeCartItemTotals(it);
+        if (precoAntes !== it.basePrice) ajustouPreco = true;
+        nova.push(it);
+      }
+      state.cart = nova;
+      if (removidos.length || ajustouPreco) {
+        saveCart(); renderCartBadges();
+        showToast(removidos.length
+          ? `Item(ns) fora do cardápio removido(s) da sacola: ${removidos.join(', ')}.`
+          : 'Preços da sacola atualizados pelo cardápio atual.', 'info');
+      }
+      return { removidos, ajustouPreco };
+    }
     window.openCartDrawer = () => {
+      revalidarSacola();
       renderCartDrawer();
       const modal = document.getElementById('modal-cart');
       modal.classList.remove('hidden');
@@ -1844,11 +2125,11 @@
             <div class="text-right shrink-0 space-y-1.5">
               <div class="font-mono font-extrabold text-xs sm:text-sm">${isW ? '~ ' : ''}${formatBRL(sub)}</div>
               <div class="flex items-center gap-1 justify-end">
-                <button type="button" data-cart-dec-idx="${idx}" aria-label="Diminuir quantidade" class="w-7 h-7 rounded-lg bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">−</button>
+                <button type="button" data-cart-dec-idx="${idx}" aria-label="Diminuir quantidade" class="w-10 h-10 rounded-lg bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">−</button>
                 <span class="font-mono font-extrabold text-xs w-6 text-center">${escapeHtml(it.qty)}</span>
-                <button type="button" data-cart-inc-idx="${idx}" aria-label="Aumentar quantidade" class="w-7 h-7 rounded-lg bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">+</button>
+                <button type="button" data-cart-inc-idx="${idx}" aria-label="Aumentar quantidade" class="w-10 h-10 rounded-lg bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/10 font-extrabold">+</button>
               </div>
-              <button type="button" data-remove-idx="${idx}"  class="px-2 py-1 rounded-lg bg-red-600/15 hover:bg-red-600 text-red-600 hover:text-white text-[10px] font-extrabold transition">Remover</button>
+              <button type="button" data-remove-idx="${idx}"  class="px-3 py-2 rounded-lg bg-red-600/15 hover:bg-red-600 text-red-600 hover:text-white text-[11px] font-extrabold transition">Remover</button>
             </div>
           </div>
         `;
@@ -1867,8 +2148,14 @@
     // =========================================================================
     window.submitCustomerOrder = async () => {
       if (isSubmittingOrder) return; // v2: segundo clique enquanto envia é ignorado
+      revalidarSacola();
       if (!state.cart.length) {
         showToast('Adicione pelo menos um item à sacola antes de enviar.', 'error');
+        renderCartDrawer();
+        return;
+      }
+      if (!lojaAbertaAgora(state.storeHours)) {
+        showToast(`Loja fechada agora. Horário de atendimento: ${state.storeHours.open} às ${state.storeHours.close}.`, 'error');
         return;
       }
       // v20: não vende além do estoque quando o controle está ativo
@@ -1888,9 +2175,9 @@
         showToast('Esta mesa está inativa no momento. Chame um atendente no balcão.', 'error');
         return;
       }
-      const customerName = (document.getElementById('checkout-customer-name')?.value || '').trim();
-      if (!customerName) {
-        showToast('Por favor, informe o seu nome para identificar o pedido.', 'error');
+      const customerName = (document.getElementById('checkout-customer-name')?.value || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (!nomeValidoCliente(customerName)) {
+        showToast('Informe seu nome (pelo menos 2 letras) para identificar sua comanda.', 'error');
         document.getElementById('checkout-customer-name')?.focus();
         return;
       }
@@ -1899,14 +2186,13 @@
         showToast(`⚠️ O nome no checkout (${customerName}) é diferente do cadastro (${state.customerProfile.name}). O pedido vai com o nome do checkout — confira se está certo.`, 'error');
       }
 
-      const customerWhatsapp = (document.getElementById('checkout-customer-whatsapp')?.value || '').trim();
-      const generalNotes = (document.getElementById('checkout-general-notes')?.value || '').trim();
-      if (customerWhatsapp) {
-        const digits = customerWhatsapp.replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 13) {
-          showToast('WhatsApp inválido. Use DDD + número, ex: (11) 99999-9999.', 'error');
-          return;
-        }
+      const customerWhatsapp = (document.getElementById('checkout-customer-whatsapp')?.value || '').trim().slice(0, 20);
+      const generalNotes = (document.getElementById('checkout-general-notes')?.value || '').trim().slice(0, 300);
+      // Comanda por pessoa: nome + telefone com DDD valido sao obrigatorios.
+      if (!telefoneValidoBR(customerWhatsapp)) {
+        showToast('Informe um WhatsApp válido com DDD para identificar sua comanda, ex: (62) 99999-9999.', 'error');
+        document.getElementById('checkout-customer-whatsapp')?.focus();
+        return;
       }
       isSubmittingOrder = true;
       const _btn = document.getElementById('submit-order-btn');
@@ -1917,7 +2203,8 @@
       const usedSeq = new Set(state.orders.map(o => Number(o?.seq) || 0));
       let nextSeq = state.orders.reduce((m, o) => Math.max(m, Number(o.seq) || 0), 0) + 1;
       while (usedSeq.has(nextSeq)) nextSeq += 1;
-      const orderNumber = String(nextSeq).padStart(4, '0');
+      let orderNumber = gerarCodigoPedido(state.mesa);
+      while (state.orders.some(o => o && o.orderNumber === orderNumber)) orderNumber = gerarCodigoPedido(state.mesa);
       const now = new Date();
       const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
@@ -1952,7 +2239,10 @@
         saveCycleState(state.cycleState);
       }
       saveMyOrderIds();
+      order.pendingSync = true;
       persistOrdersToLocal(order);
+      queuePendingOrder(order); // fila ANTES da tentativa: fechar/recarregar nao perde o pedido
+      escutarMeusPedidos();
       // v20: envia baixando o estoque em transação; sem estoque, não envia.
       // v7 (item 1): só diz "enviado" depois da escrita confirmada no Firestore
       const envio = await enviarPedidoComBaixaEstoque(order);
@@ -1967,7 +2257,10 @@
           saveCycleState(state.cycleState);
         }
         saveMyOrderIds();
+        savePendingOrders(loadPendingOrders().filter(o => o.id !== orderId));
+        ensurePendingDelivery();
         removerPedidoLocal(orderId);
+        escutarMeusPedidos();
         renderAll();
         showToast('Um item da sacola acabou de esgotar. Ajuste as quantidades e tente novamente.', 'error');
         return;
@@ -1975,6 +2268,8 @@
       const sent = envio.sent;
       if (sent) {
         order.pendingSync = false;
+        savePendingOrders(loadPendingOrders().filter(o => o.id !== orderId));
+        ensurePendingDelivery();
         persistOrdersToLocal(order);
       } else {
         order.pendingSync = true;
@@ -1991,11 +2286,12 @@
       renderCartBadges();
       renderMyOrdersBadge();
       if (sent) {
-        showToast(`✅ Pedido #${order.orderNumber} enviado para a MESA ${order.mesa}!`, 'gold');
+        showToast(`✅ Pedido #${order.orderNumber} enviado para a MESA ${order.mesa}! Pagamento no caixa ao fechar sua conta.`, 'gold');
       } else {
         showToast(`⏳ Pedido #${order.orderNumber} salvo. Aguardando conexão — será enviado sozinho.`, 'info');
       }
       openMyOrdersModal();
+      if (window.__naAtualizarBotaoNotificacao) window.__naAtualizarBotaoNotificacao();
       } catch (err) {
         console.warn('Falha ao enviar pedido:', err);
         showToast('Ocorreu um erro ao enviar o pedido. Verifique em "Meus Pedidos" e tente novamente.', 'error');
@@ -2060,9 +2356,9 @@
           if (!searchRaw) return belongs;
           const numStr = String(o.orderNumber || '').toLowerCase();
           const numStripped = numStr.replace(/^0+/, '');
-          const itemsStr = (o.items || []).map(i => (i && i.name) || '').join(' ').toLowerCase();
+          const itemsStr = normalizarTextoBusca((o.items || []).map(i => (i && i.name) || '').join(' '));
           const matchNum = numStr.includes(searchRaw.replace(/^#/, '')) || (searchDigits && numStripped === searchDigits);
-          return belongs && (matchNum || itemsStr.includes(searchRaw)); // v2: busca só dentro dos MEUS pedidos
+          return belongs && (matchNum || itemsStr.includes(normalizarTextoBusca(searchRaw))); // v2: busca só dentro dos MEUS pedidos
         })
         .sort((a, b) => (Number(b.seq) || 0) - (Number(a.seq) || 0));
 
@@ -2085,8 +2381,9 @@
               <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${statusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
             </div>
             ${o.status === 'Pronto' ? `<div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold w-fit">🔔 PRONTO — retirar no balcão</div>` : ''}
-            ${o.pendingSync ? `<div class="flex flex-wrap items-center gap-2"><div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500 text-burgundy-950 text-[11px] font-extrabold w-fit">⏳ Aguardando conexão — será enviado sozinho</div><button type="button" onclick="retrySendOrder('${escapeJsStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-gold-500 hover:bg-gold-400 text-burgundy-950 text-[11px] font-extrabold">🔄 Tentar enviar agora</button></div>` : ''}
-            <div class="flex items-center gap-1 text-[10px] font-bold text-stone-500">
+            ${o.syncErro ? `<div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-extrabold w-fit">⚠️ ${escapeHtml(o.syncErro)}</div>` : ''}
+            ${o.pendingSync ? `<div class="flex flex-wrap items-center gap-2"><div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500 text-burgundy-950 text-[11px] font-extrabold w-fit">⏳ Aguardando conexão — será enviado sozinho</div><button type="button" onclick="retrySendOrder('${escapeJsStr(o.id)}')" class="px-3 py-2 rounded-lg bg-gold-500 hover:bg-gold-400 text-burgundy-950 text-[11px] font-extrabold">🔄 Tentar enviar agora</button></div>` : ''}
+            <div class="flex flex-wrap items-center gap-1 text-[10px] font-bold text-stone-500">
               ${(() => {
                 const steps = ['Novo pedido', 'Recebido', 'Em preparação', 'Pronto', 'Entregue'];
                 const curIdx = steps.indexOf(o.status);
@@ -2180,6 +2477,7 @@
               cycleNumber: Math.max(1, Number(c.cycleNumber) || 1),
               cycleId: String(c.cycleId || `cyc_${Date.now()}`),
               lastScanToken: String(c.lastScanToken || ''),
+              lastScanAt: Number(c.lastScanAt) || 0,
               cycleOrderIds: Array.isArray(c.cycleOrderIds) ? c.cycleOrderIds.map(String) : []
             };
           }
@@ -2189,6 +2487,7 @@
         cycleNumber: 1,
         cycleId: `cyc_${Date.now()}`,
         lastScanToken: '',
+        lastScanAt: 0,
         cycleOrderIds: []
       };
     }
@@ -2227,19 +2526,16 @@
 
     window.saveCustomerRegistration = (e) => {
       e.preventDefault();
-      const name = (document.getElementById('reg-customer-name')?.value || '').trim();
-      const whatsapp = (document.getElementById('reg-customer-whatsapp')?.value || '').trim();
-      if (!name) {
-        showToast('Informe seu nome para continuar.', 'error');
+      const name = (document.getElementById('reg-customer-name')?.value || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      const whatsapp = (document.getElementById('reg-customer-whatsapp')?.value || '').trim().slice(0, 20);
+      if (!nomeValidoCliente(name)) {
+        showToast('Informe seu nome (pelo menos 2 letras) para continuar.', 'error');
         return;
       }
-      // v8 (item 19): WhatsApp é opcional no cadastro — só valida o formato quando preenchido
-      if (whatsapp) {
-        const digits = whatsapp.replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 13) {
-          showToast('WhatsApp inválido. Use DDD + número, ex: (11) 99999-9999.', 'error');
-          return;
-        }
+      // Comanda por pessoa: telefone com DDD valido e obrigatorio.
+      if (!telefoneValidoBR(whatsapp)) {
+        showToast('Informe um WhatsApp válido com DDD, ex: (62) 99999-9999. Ele identifica sua comanda na mesa.', 'error');
+        return;
       }
       state.customerProfile = {
         name,
@@ -2279,6 +2575,7 @@
         cycleNumber: nextCycleNum,
         cycleId: `cyc_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         lastScanToken: `${state.mesa}_${Date.now()}`,
+        lastScanAt: Date.now(),
         cycleOrderIds: []
       };
       saveCycleState(state.cycleState);
@@ -2304,19 +2601,23 @@
       if (!scanToken) return; // v3: sem token não há scan — a mesa já foi resolvida (e travada) em detectInitialMesa
       const tokenMesa = tokenToMesa(scanToken);
       const mesaFromUrlParam = params.get('mesa') || params.get('table');
-      // v7 (item 9): QR inválido (token sem mesa válida e sem ?mesa=) não é scan — ignora sem limpar nada
-      if (!tokenMesa && !mesaFromUrlParam) {
+      if (!tokenMesa) {
+        // Token invalido: ignora tudo, inclusive ?mesa= junto (mesa travada nao troca).
         showToast('QR não reconhecido — escaneie o QR da sua mesa.', 'error');
         return;
       }
-      const mesaFromUrl = normalizeMesa(tokenMesa || mesaFromUrlParam || state.mesa);
-      if (scanToken === state.cycleState.lastScanToken) {
-        // mesmo QR de novo no mesmo aparelho: só confirma mesa/trava, sem zerar nada
+      const mesaFromUrl = tokenMesa;
+      const perfilValido = state.customerProfile && nomeValidoCliente(state.customerProfile.name) && telefoneValidoBR(state.customerProfile.whatsapp);
+      const ultimoScan = Number(state.cycleState.lastScanAt) || 0;
+      const mesmoDia = ultimoScan && new Date(ultimoScan).toDateString() === new Date().toDateString();
+      if (scanToken === state.cycleState.lastScanToken && mesmoDia) {
+        // mesmo QR de novo, mesmo dia, mesmo aparelho: só confirma mesa/trava
         state.mesa = mesaFromUrl;
         lockMesa(state.mesa, scanToken, 'qr');
         try { localStorage.setItem('nova_alianca_client_mesa_v1', state.mesa); } catch (e) {}
         return;
       }
+      const outroDiaMesmaMesa = scanToken === state.cycleState.lastScanToken && !mesmoDia;
       // QR novo (outra mesa, ou outra pessoa no mesmo aparelho): trava a mesa,
       // zera o ciclo/sacola e pede para confirmar quem está pedindo — a comanda
       // é separada por pessoa (nome + telefone), não por mesa.
@@ -2328,11 +2629,18 @@
         cycleNumber: nextCycleNum,
         cycleId: `cyc_${Date.now()}`,
         lastScanToken: scanToken,
+        lastScanAt: Date.now(),
         cycleOrderIds: []
       };
       saveCycleState(state.cycleState);
       state.cart = [];
       saveCart();
+      if (perfilValido) {
+        // Perfil salvo e valido: nao reabre o cadastro a cada scan.
+        syncCheckoutFieldsFromProfile();
+        if (outroDiaMesmaMesa) showToast(`Novo dia, nova comanda na MESA ${state.mesa}. Pedidos de ontem não entram nesta comanda.`, 'info');
+        return;
+      }
       clearCheckoutFields();
       const sub = document.getElementById('reg-modal-subtitle');
       if (sub) sub.textContent = `Você escaneou o QR da MESA ${state.mesa}. Confirme seu nome e telefone — cada pessoa da mesa tem sua própria comanda.`;
@@ -2358,12 +2666,20 @@
     function checkReadyOrdersNotifications() {
       const mine = state.orders.filter(o => o && state.myOrderIds.includes(o.id) && !o.archived && isCurrentCycleOrder(o)); // v7 (item 5): só notificar os pedidos do ciclo/pessoa atual
       mine.forEach(o => {
-        if (o.status === 'Pronto' && !notifiedReadyOrderIds.has(o.id)) {
+        if (o.status !== 'Pronto') return;
+        if (!notifiedReadyOrderIds.has(o.id)) {
+          // 26/12/2026: ficou pronto -> mensagem grande automatica no app,
+          // 1x por pedido (snapshot repetido nao redispara), com som se
+          // houve toque, vibracao e Notification se o cliente permitiu.
           notifiedReadyOrderIds.add(o.id);
           saveNotifiedReady();
-          // v7 (item 4): nenhum WhatsApp é enviado — o aviso é só na tela, com vibração
-          if (navigator.vibrate) { try { navigator.vibrate(200); } catch (e) {} }
-          showToast(`🍽️ Pedido #${o.orderNumber} está PRONTO! Retire no balcão.`, 'success');
+          showToast(`🍽️ Pedido #${o.orderNumber} está PRONTO! Retire no balcão. Pagamento no caixa.`, 'success');
+          if (window.__naPedidoPronto) window.__naPedidoPronto(o, true);
+          else if (navigator.vibrate) { try { navigator.vibrate(200); } catch (e) {} }
+        } else if (window.__naPedidoPronto) {
+          // Reabriu o app com pedido ja pronto: mostra o aviso de novo,
+          // sem som/vibracao/notificacao (nao e um pronto novo).
+          window.__naPedidoPronto(o, false);
         }
       });
     }
@@ -2393,7 +2709,7 @@
       });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        closeCartDrawer(); closeMyOrdersModal(); closeProductDetailModal(); closeCustomerProfileModal();
+        closeCartDrawer(); closeMyOrdersModal(); closeProductDetailModal(); closeCustomerProfileModal(); if (window.fecharGuiaInstalarApp) fecharGuiaInstalarApp(); if (window.fecharPedidoPronto) fecharPedidoPronto();
       });
       [['modal-cart', closeCartDrawer], ['modal-my-orders', closeMyOrdersModal], ['modal-product-detail', closeProductDetailModal], ['modal-customer-register', closeCustomerProfileModal]].forEach(([id, fn]) => {
         document.getElementById(id)?.addEventListener('click', (e) => { if (e.target.id === id) fn(); });
@@ -2402,7 +2718,7 @@
     // v8 (item 20): acessibilidade dos modais — trava de rolagem centralizada
     // (qualquer modal aberto trava o fundo), foco vai para dentro ao abrir e
     // volta ao fechar
-    const MODAL_ROOT_IDS = ['modal-product-detail', 'modal-cart', 'modal-my-orders', 'modal-customer-register'];
+    const MODAL_ROOT_IDS = ['modal-product-detail', 'modal-cart', 'modal-my-orders', 'modal-customer-register', 'modal-instalar-app', 'modal-pedido-pronto'];
     function isModalOpen(id) { const m = document.getElementById(id); return !!m && !m.classList.contains('hidden'); }
     function syncBodyScrollLock() {
       const anyModalOpen = MODAL_ROOT_IDS.some(isModalOpen);
@@ -2437,19 +2753,48 @@
       }
     }
 
-    // v20: ganchos só para testes automatizados (não usar em produção)
-    window.__novaAliancaClienteV20Testes = {
-      state,
-      verificarEstoqueCarrinho,
-      enviarPedidoComBaixaEstoque,
-      estoqueClienteDisponivel,
-      estoqueClienteControlado,
-      definirPonteSimulada(ponte) { window.__novaAliancaClientFirestore = ponte; return true; },
-      definirEstoqueCache(mapa) { state.stock = mapa || {}; salvarCacheEstoque(); }
-    };
+    // Ganchos de teste atras de flag nao-obvia: abra com ?naTestes=20261226
+    // na URL para expor (probe automatizado). Sem a flag, nada e exposto.
+    if (new URLSearchParams(window.location.search).get('naTestes') === '20261226') {
+      window.__novaAliancaClienteV20Testes = {
+        state,
+        verificarEstoqueCarrinho,
+        enviarPedidoComBaixaEstoque,
+        estoqueClienteDisponivel,
+        estoqueClienteControlado,
+        sanitizarBaseMenuUrlCliente,
+        telefoneValidoBR,
+        nomeValidoCliente,
+        normalizarTextoBusca,
+        unidadeSegura,
+        gerarCodigoPedido,
+        lojaAbertaAgora,
+        sanitizarHorarioLoja,
+        revalidarSacola,
+        escutarMeusPedidos,
+        pushOrderToFirebase,
+        loadCart,
+        renderCartBadges,
+        checkReadyOrdersNotifications,
+        getCartTotals,
+        detectInitialMesa,
+        definirPonteSimulada(ponte) { window.__novaAliancaClientFirestore = ponte; return true; },
+        definirEstoqueCache(mapa) { state.stock = mapa || {}; salvarCacheEstoque(); }
+      };
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('header-logo-badge').innerHTML = NOVA_ALIANCA_LOGO_SVG;
+      // Link com ?mesa= digitado e sem token: nao travou nada. Avisa com
+      // honestidade e orienta escanear o QR da mesa (banner tambem mostra).
+      if (mesaDigitadaSemToken) {
+        const _trava = loadMesaLock();
+        if (!_trava) {
+          showToast('📱 Para pedir, escaneie o QR Code da sua mesa. Abrir o link com o número da mesa digitado não trava a mesa.', 'error');
+        } else if (normalizeMesa(mesaDigitadaSemToken) !== _trava.mesa) {
+          showToast(`🔒 Sua mesa continua travada na MESA ${_trava.mesa} pelo QR. Para trocar de mesa, escaneie o QR Code da outra mesa.`, 'info');
+        }
+      }
       handleQrQueryOnLoad();
       loadMyOrderIds();
       loadSharedState();
@@ -2468,6 +2813,7 @@
         }
       } catch (e) {}
       // v2: NÃO abrir o cadastro sozinho — o cardápio abre livre e o nome é pedido no checkout
+      escutarMeusPedidos();
       initClientFirebaseBridge();
       // v15 (item 1): se ficou pedido pendente de uma visita anterior, tenta
       // enviar já (a rota REST entrega mesmo antes do SDK carregar).
@@ -2489,11 +2835,11 @@
       <form onsubmit="saveCustomerRegistration(event)" class="p-5 space-y-4 text-xs">
         <div>
           <label for="reg-customer-name" class="block font-extrabold uppercase text-[10px] text-stone-500 mb-1">Seu Nome Completo *</label>
-          <input id="reg-customer-name" type="text" required placeholder="Ex: Maria Oliveira" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/15 font-bold focus:outline-none focus:border-gold-500" />
+          <input id="reg-customer-name" type="text" required maxlength="60" autocomplete="name" placeholder="Ex: Maria Oliveira" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/15 font-bold focus:outline-none focus:border-gold-500" />
         </div>
         <div>
-          <label for="reg-customer-whatsapp" class="block font-extrabold uppercase text-[10px] text-stone-500 mb-1">WhatsApp (opcional — para avisar quando o pedido ficar pronto)</label>
-          <input id="reg-customer-whatsapp" type="tel" inputmode="tel" placeholder="(11) 98765-4321" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/15 font-mono font-bold focus:outline-none focus:border-gold-500" />
+          <label for="reg-customer-whatsapp" class="block font-extrabold uppercase text-[10px] text-stone-500 mb-1">WhatsApp * (identifica sua comanda na mesa)</label>
+          <input id="reg-customer-whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(62) 98765-4321" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/15 font-mono font-bold focus:outline-none focus:border-gold-500" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button id="btn-close-reg-modal" type="button" onclick="closeCustomerProfileModal()" class="px-4 py-2.5 rounded-xl bg-stone-200 dark:bg-surface-elevatedDark font-bold">Fechar</button>
@@ -2504,6 +2850,360 @@
   </div>
 
 
+<!-- MODIFICACOES-20261226-0948:inicio cliente (PWA Android/iPhone, pedido
+     pronto no app, atualizacao automatica). Carrinho piscando fica no CSS
+     + renderCartBadges. Pagamento no caixa. -->
+<div id="na-atualizando" class="hidden" role="status" aria-live="polite">Atualizando o cardápio…</div>
+
+<div id="modal-instalar-app" role="dialog" aria-modal="true" aria-label="Instalar o aplicativo" class="fixed inset-0 z-[90] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+  <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-gold-500/45 shadow-2xl overflow-hidden animate-slide-up max-h-[92vh] flex flex-col">
+    <div class="p-5 bg-burgundy-900 text-white border-b border-gold-500/35 flex items-start justify-between gap-3">
+      <div>
+        <h2 id="instalar-app-titulo" class="font-serif italic font-bold text-2xl">Instalar o app</h2>
+        <p id="instalar-app-sub" class="text-xs text-stone-300 mt-1">Nova Aliança na tela inicial do celular.</p>
+      </div>
+      <button type="button" onclick="fecharGuiaInstalarApp()" aria-label="Fechar" class="w-11 h-11 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+    </div>
+    <div id="instalar-app-corpo" class="p-5 overflow-y-auto text-sm leading-relaxed space-y-3"></div>
+  </div>
+</div>
+
+<div id="modal-pedido-pronto" role="alertdialog" aria-modal="true" aria-label="Pedido pronto" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+  <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl border-2 border-emerald-500 shadow-2xl overflow-hidden animate-slide-up text-center">
+    <div class="p-6 bg-emerald-600 text-white">
+      <div class="text-5xl" aria-hidden="true">✅</div>
+      <h2 class="font-extrabold text-3xl mt-2">Seu pedido está PRONTO!</h2>
+      <p id="pedido-pronto-detalhe" class="text-sm mt-2 font-semibold"></p>
+    </div>
+    <div class="p-5 space-y-3">
+      <p class="text-sm font-bold">Pode retirar no balcão. 💵 Pagamento no caixa ao fechar sua conta.</p>
+      <button type="button" onclick="fecharPedidoPronto()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base shadow">Entendi, obrigado!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* MODIFICACOES-20261226-0948 cliente.
+   - Instalar app: Android (beforeinstallprompt ou instrucao manual) e
+     iPhone (guia Compartilhar do Safari -> Adicionar a Tela de Inicio;
+     NUNCA abrir a folha de compartilhar p/ instalar: ela e p/ enviar link).
+   - Pedido pronto: aviso grande 1x por pedido + som (se houve toque) +
+     vibracao + Notification via service worker se permitido.
+   - Atualizacao automatica: SW versionado; versao nova recarrega 1x sem
+     apagar sacola/fila/mesa travada (tudo fica no localStorage). */
+(function () {
+  'use strict';
+  var VERSAO = '20261226-0948';
+  window.NA_VERSAO_CLIENTE = VERSAO;
+  var promptInstalar = null;
+  var houveInteracao = false;
+  var audioCtx = null;
+  var prontosMostradosNestaSessao = new Set();
+  var filaProntos = [];
+
+  function el(id) { return document.getElementById(id); }
+  function ehIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent || '')
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function ehSafariIOS() {
+    var ua = navigator.userAgent || '';
+    return ehIOS() && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|WhatsApp/.test(ua);
+  }
+  function estaInstalado() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true;
+  }
+  function linkAtual() { return window.location.href; }
+
+  /* ---------- botoes instalar (sempre visiveis no topo) ---------- */
+  function atualizarBotoesInstalar() {
+    var instalado = estaInstalado();
+    ['btn-instalar-android', 'btn-instalar-iphone'].forEach(function (id) {
+      var b = el(id); if (!b) return;
+      var rotulo = b.querySelector('[data-rotulo-instalar]');
+      if (rotulo) rotulo.textContent = instalado ? 'App instalado ✓'
+        : (id === 'btn-instalar-android' ? 'Baixar app Android' : 'Baixar app iPhone');
+      b.setAttribute('aria-label', instalado ? 'Aplicativo ja instalado neste celular'
+        : (id === 'btn-instalar-android' ? 'Baixar aplicativo para Android' : 'Baixar aplicativo para iPhone'));
+    });
+    var nota = el('instalar-app-nota');
+    if (nota) nota.textContent = instalado
+      ? 'Você já está usando o app instalado. A mesa travada pelo QR continua valendo.'
+      : 'Instale para abrir o cardápio direto da tela inicial, já na sua mesa.';
+  }
+
+  function abrirGuia(titulo, sub, corpoHtml) {
+    el('instalar-app-titulo').textContent = titulo;
+    el('instalar-app-sub').textContent = sub;
+    el('instalar-app-corpo').innerHTML = corpoHtml;
+    var m = el('modal-instalar-app');
+    m.classList.remove('hidden'); m.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    var f = m.querySelector('button'); if (f) { try { f.focus(); } catch (e) {} }
+  }
+  window.fecharGuiaInstalarApp = function () {
+    var m = el('modal-instalar-app');
+    m.classList.add('hidden'); m.classList.remove('flex');
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
+    else document.body.style.overflow = '';
+  };
+
+  function passo(n, texto) {
+    return '<div class="flex gap-3 items-start"><span class="shrink-0 w-8 h-8 rounded-full bg-burgundy-900 text-gold-400 font-extrabold flex items-center justify-center">' + n + '</span><p class="pt-1">' + texto + '</p></div>';
+  }
+  function botaoCopiarLink() {
+    return '<button type="button" onclick="copiarLinkDoCardapio(this)" class="w-full py-3.5 rounded-2xl bg-burgundy-900 text-gold-400 font-extrabold shadow">Copiar link do cardápio</button>'
+      + '<p id="copiar-link-estado" class="text-xs font-bold text-center" aria-live="polite"></p>';
+  }
+  window.copiarLinkDoCardapio = function (btn) {
+    var estado = el('copiar-link-estado');
+    function ok() { if (estado) estado.textContent = '✓ Link copiado! Cole no Safari e abra o cardápio por lá.'; }
+    function falhou() { if (estado) estado.textContent = 'Não consegui copiar sozinho. Toque e segure neste endereço para copiar: ' + linkAtual(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(linkAtual()).then(ok, function () { copiarManual(); });
+    } else copiarManual();
+    function copiarManual() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = linkAtual(); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var feito = document.execCommand && document.execCommand('copy');
+        ta.remove();
+        if (feito) ok(); else falhou();
+      } catch (e) { falhou(); }
+    }
+  };
+
+  window.instalarAppAndroid = function () {
+    if (estaInstalado()) { abrirGuia('App já instalado ✓', 'Nova Aliança na sua tela inicial.', '<p>Este cardápio já está instalado neste celular. É só abrir pelo ícone <strong>Nova Aliança</strong> na tela inicial.</p>'); return; }
+    if (window.location.protocol === 'file:') {
+      abrirGuia('Abra pelo link do cardápio', 'O app instala a partir do link (https).',
+        '<p>Você está no arquivo baixado. Para instalar o app, escaneie o <strong>QR Code da mesa</strong> ou abra o link do cardápio no navegador e toque em <strong>Baixar app Android</strong>.</p>' + botaoCopiarLink());
+      return;
+    }
+    if (promptInstalar) {
+      var p = promptInstalar; promptInstalar = null;
+      p.prompt();
+      if (p.userChoice) p.userChoice.then(function (escolha) {
+        if (!escolha || escolha.outcome !== 'accepted') guiaAndroidManual();
+        atualizarBotoesInstalar();
+      }).catch(guiaAndroidManual);
+      return;
+    }
+    guiaAndroidManual();
+  };
+  function guiaAndroidManual() {
+    abrirGuia('Instalar no Android', 'Leva menos de 1 minuto.',
+      passo(1, 'Toque no menu <strong>⋮</strong> (três pontinhos) do navegador, no canto da tela.')
+      + passo(2, 'Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.')
+      + passo(3, 'Confirme em <strong>Instalar</strong> / <strong>Adicionar</strong>. O ícone <strong>Nova Aliança</strong> aparece na tela inicial, já na sua mesa.')
+      + '<p class="text-xs font-semibold">Se a opção não aparecer, feche e abra o link do QR de novo pelo Chrome — o navegador libera a instalação depois de alguns segundos na página.</p>');
+  }
+
+  window.instalarAppIPhone = function () {
+    if (estaInstalado()) { abrirGuia('App já instalado ✓', 'Nova Aliança na sua tela inicial.', '<p>Este cardápio já está instalado neste iPhone. É só abrir pelo ícone <strong>Nova Aliança</strong> na tela inicial.</p>'); return; }
+    if (window.location.protocol === 'file:') {
+      abrirGuia('Abra pelo link do cardápio', 'O app instala a partir do link (https).',
+        '<p>Você está no arquivo baixado. Para instalar no iPhone, escaneie o <strong>QR Code da mesa</strong> com a câmera (abre no Safari) e toque em <strong>Baixar app iPhone</strong>.</p>' + botaoCopiarLink());
+      return;
+    }
+    if (ehIOS() && !ehSafariIOS()) {
+      abrirGuia('Abra no Safari para instalar', 'Neste navegador o iPhone não instala app.',
+        '<p>Você está fora do <strong>Safari</strong> (pode ser o navegador de dentro de outro app). O iPhone só adiciona à tela inicial pelo Safari — não precisa de conta nem senha.</p>'
+        + passo(1, 'Toque em <strong>Copiar link do cardápio</strong> aqui embaixo.')
+        + passo(2, 'Abra o <strong>Safari</strong>, cole o link na barra de endereço e abra o cardápio.')
+        + passo(3, 'No Safari, toque de novo em <strong>Baixar app iPhone</strong> e siga o guia.')
+        + botaoCopiarLink());
+      return;
+    }
+    /* Safari (ou outro aparelho vendo o guia): NUNCA abrir a folha de
+       compartilhar pelo botao — ela serve p/ enviar link e nao tem
+       "Adicionar a Tela de Inicio" no caminho certo. Guia grande. */
+    abrirGuia('Instalar no iPhone', 'Pelo Safari, em 3 toques.',
+      passo(1, 'Toque no botão <strong>Compartilhar</strong> do Safari: o quadradinho com a seta para cima <strong>⬆</strong>, na barra de baixo da tela.')
+      + passo(2, 'Role a lista para baixo e toque em <strong>Adicionar à Tela de Início</strong>.')
+      + passo(3, 'Toque em <strong>Adicionar</strong> (canto de cima). O ícone <strong>Nova Aliança</strong> aparece na tela inicial, já na sua mesa.')
+      + '<p class="text-xs font-semibold">Não precisa de conta da Apple nem de senha. Se não achar “Adicionar à Tela de Início”, confirme que você está no <strong>Safari</strong> (não no navegador de dentro de outro app).</p>');
+  };
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    promptInstalar = e;
+    atualizarBotoesInstalar();
+  });
+  window.addEventListener('appinstalled', function () {
+    promptInstalar = null;
+    atualizarBotoesInstalar();
+    if (typeof showToast === 'function') showToast('✅ App Nova Aliança instalado! Abra pelo ícone na tela inicial.', 'success');
+  });
+
+  /* ---------- pedido pronto no app ---------- */
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, function () {
+      houveInteracao = true;
+      try {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }, { passive: true });
+  });
+
+  function tocarSomPronto() {
+    if (!houveInteracao || !audioCtx) return;
+    try {
+      var t = audioCtx.currentTime;
+      [880, 1174.66, 1567.98].forEach(function (freq, i) {
+        var osc = audioCtx.createOscillator();
+        var ganho = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq;
+        ganho.gain.setValueAtTime(0.0001, t + i * 0.16);
+        ganho.gain.exponentialRampToValueAtTime(0.22, t + i * 0.16 + 0.03);
+        ganho.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.34);
+        osc.connect(ganho); ganho.connect(audioCtx.destination);
+        osc.start(t + i * 0.16); osc.stop(t + i * 0.16 + 0.36);
+      });
+    } catch (e) {}
+  }
+
+  function notificarPronto(pedido) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    var titulo = 'Pedido pronto — Nova Aliança';
+    var corpo = 'Pedido #' + pedido.orderNumber + ' da Mesa ' + pedido.mesa + ' está pronto. Retire no balcão; pagamento no caixa.';
+    var opcoes = { body: corpo, tag: 'na-pronto-' + pedido.id, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', vibrate: [200, 100, 200] };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(function (reg) {
+          if (reg && reg.showNotification) return reg.showNotification(titulo, opcoes);
+          throw new Error('sem SW');
+        }).catch(function () { try { new Notification(titulo, opcoes); } catch (e) {} });
+      } else {
+        new Notification(titulo, opcoes);
+      }
+    } catch (e) {}
+  }
+
+  function mostrarProximoPronto() {
+    var m = el('modal-pedido-pronto');
+    if (!m || !m.classList.contains('hidden')) return;
+    var item = filaProntos.shift();
+    if (!item) return;
+    var pedido = item.pedido;
+    prontosMostradosNestaSessao.add(pedido.id);
+    el('pedido-pronto-detalhe').textContent =
+      'Pedido #' + pedido.orderNumber + ' • Mesa ' + pedido.mesa
+      + (pedido.customerName ? ' • ' + pedido.customerName : '');
+    m.classList.remove('hidden'); m.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+    var f = m.querySelector('button'); if (f) { try { f.focus(); } catch (e) {} }
+    if (item.comAlerta) {
+      tocarSomPronto();
+      if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
+      notificarPronto(pedido);
+    }
+  }
+  window.fecharPedidoPronto = function () {
+    var m = el('modal-pedido-pronto');
+    m.classList.add('hidden'); m.classList.remove('flex');
+    if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
+    else document.body.style.overflow = '';
+    mostrarProximoPronto();
+  };
+  /* Chamado pelo checkReadyOrdersNotifications: comAlerta=true so na
+     primeira vez (1x por pedido); reabrir mostra sem som/vibracao. */
+  window.__naPedidoPronto = function (pedido, comAlerta) {
+    if (!pedido || prontosMostradosNestaSessao.has(pedido.id)) return;
+    if (filaProntos.some(function (i) { return i.pedido.id === pedido.id; })) return;
+    filaProntos.push({ pedido: pedido, comAlerta: !!comAlerta });
+    mostrarProximoPronto();
+  };
+
+  /* Permissao de notificacao no momento certo: depois de enviar pedido,
+     pelo botao em Meus Pedidos. Negar nao bloqueia nada. */
+  function atualizarBotaoNotificacao() {
+    var b = el('btn-notif-pronto'); if (!b) return;
+    if (!('Notification' in window)) { b.classList.add('hidden'); return; }
+    if (Notification.permission === 'granted') {
+      b.classList.remove('hidden');
+      b.textContent = '🔔 Aviso de pedido pronto ligado ✓';
+      b.disabled = true;
+    } else if (Notification.permission === 'denied') {
+      b.classList.remove('hidden');
+      b.textContent = '🔕 Aviso bloqueado no navegador (o aviso na tela continua)';
+      b.disabled = true;
+    } else {
+      b.classList.remove('hidden');
+      b.disabled = false;
+      b.textContent = '🔔 Avisar neste celular quando ficar pronto';
+    }
+  }
+  window.pedirPermissaoNotificacaoPronto = function () {
+    if (!('Notification' in window)) return;
+    try {
+      var r = Notification.requestPermission();
+      if (r && r.then) r.then(atualizarBotaoNotificacao).catch(atualizarBotaoNotificacao);
+      else atualizarBotaoNotificacao();
+    } catch (e) { atualizarBotaoNotificacao(); }
+  };
+  window.__naAtualizarBotaoNotificacao = atualizarBotaoNotificacao;
+
+  /* ---------- service worker + atualizacao automatica ---------- */
+  function registrarServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return;
+    var tinhaControlador = !!navigator.serviceWorker.controller;
+    var recarregou = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      /* Versao nova assumiu: recarrega 1x. Sacola, fila offline, perfil e
+         mesa travada ficam no localStorage e voltam iguais. Na primeira
+         instalacao (sem controlador antes) nao recarrega. */
+      if (!tinhaControlador || recarregou) return;
+      recarregou = true;
+      var aviso = el('na-atualizando');
+      if (aviso) aviso.classList.remove('hidden');
+      setTimeout(function () { window.location.reload(); }, 350);
+    });
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+      function conferir() { try { reg.update(); } catch (e) {} }
+      conferir();
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') conferir();
+      });
+      setInterval(conferir, 30 * 60 * 1000);
+      reg.addEventListener('updatefound', function () {
+        var novo = reg.installing;
+        if (!novo) return;
+        novo.addEventListener('statechange', function () {
+          if (novo.state === 'installed' && tinhaControlador) {
+            var aviso = el('na-atualizando');
+            if (aviso) { aviso.textContent = 'Atualizando o cardápio…'; aviso.classList.remove('hidden'); }
+          }
+        });
+      });
+    }).catch(function () { /* sem SW o cardapio segue normal */ });
+  }
+
+  function iniciar() {
+    atualizarBotoesInstalar();
+    atualizarBotaoNotificacao();
+    registrarServiceWorker();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+
+  /* Ganchos de teste atras da mesma flag do painel. */
+  if (new URLSearchParams(window.location.search).get('naTestes') === '20261226') {
+    window.__naClienteExtraTestes = {
+      versao: VERSAO, ehIOS: ehIOS, ehSafariIOS: ehSafariIOS,
+      estaInstalado: estaInstalado, filaProntos: filaProntos,
+      prontosMostrados: prontosMostradosNestaSessao
+    };
+  }
+})();
+</script>
+<!-- MODIFICACOES-20261226-0948:fim cliente -->
+
 </body>
 </html>
-```[cite: 2]
