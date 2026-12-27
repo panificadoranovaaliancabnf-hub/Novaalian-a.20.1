@@ -3188,6 +3188,7 @@ var qrcode = function() {
                       <select id="imp-guia-lista" onchange="escolherImpressoraGuia(this.value)" disabled class="block mt-1 px-3 py-2.5 rounded-xl bg-white dark:bg-surface-cardDark border border-stone-300 dark:border-white/15 text-xs font-bold"><option value="">— procure primeiro —</option></select>
                     </label>
                   </div>
+                  <div id="imp-lista-grande" class="grid gap-2 mt-2" aria-live="polite"></div>
                   <span class="na-imp-estado" id="guia-estado-lista" aria-live="polite"></span></li>
                 <li>Imprima o cupom de teste e confira no papel: acentos <strong>ç ã õ é</strong>, régua de <strong>32 colunas</strong> sem cortar as laterais e corte manual na serrilha.
                   <div class="mt-2"><button type="button" onclick="testeGuiadoOasis(this)" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs">Imprimir cupom de teste (32 colunas)</button></div>
@@ -3248,6 +3249,7 @@ var qrcode = function() {
           <div id="printer-direct-status" class="text-xs font-bold rounded-xl px-3 py-2.5 bg-stone-100 dark:bg-surface-elevatedDark border border-stone-200 dark:border-white/10 text-stone-600 dark:text-stone-300 break-words">Impressão direta: aguardando conexão com o QZ Tray.</div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="conectarImpressoraDireta()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs shadow">🔌 Conectar à impressora</button>
+            <button type="button" onclick="procurarEscolherImpressoraAgora(this)" class="px-4 py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-burgundy-950 font-extrabold text-sm shadow">🔎 Procurar e escolher impressora agora</button>
             <button type="button" onclick="imprimirTesteImpressora()" class="px-4 py-2.5 rounded-xl bg-burgundy-900 hover:bg-burgundy-700 text-gold-400 font-extrabold text-xs shadow">🖨️ Imprimir teste</button>
             <span id="printer-config-summary" class="text-xs font-bold text-stone-500 dark:text-stone-400"></span>
           </div>
@@ -4021,6 +4023,57 @@ var qrcode = function() {
 
     const STORAGE_KEY = 'nova_alianca_shared_state_v2';
     const LEGACY_KEYS = ['nova_alianca_shared_state_v1', 'nova_alianca_state_v1'];
+    // 27/12/2026: impressora em chave PROPRIA pequena. Antes ela vivia so
+    // dentro do estado compartilhado: preset Oasis limpa o nome "Elgin i9"
+    // e, se a escolha da lista nao era salva (ou o estado grande falhava
+    // por cota/era sobrescrito), o campo voltava vazio e nada imprimia.
+    const IMPRESSORA_KEY = 'nova_alianca_impressora_v1';
+    function extrairConfigImpressora(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const cfg = obj.printerConfig && typeof obj.printerConfig === 'object' ? obj.printerConfig
+        : (obj.printerName || obj.preset || obj.paperWidth ? obj : null);
+      if (!cfg) return null;
+      const nome = String(cfg.printerName || cfg.name || cfg.printer || '').trim();
+      if (!nome && !cfg.preset) return null;
+      return { printerConfig: { ...cfg, printerName: nome, escolhida: Boolean(nome) }, autoPrint: typeof obj.autoPrint === 'boolean' ? obj.autoPrint : undefined };
+    }
+    function lerImpressoraDedicada() {
+      try { return extrairConfigImpressora(JSON.parse(localStorage.getItem(IMPRESSORA_KEY) || 'null')); }
+      catch (e) { return null; }
+    }
+    function salvarImpressoraDedicada() {
+      try {
+        localStorage.setItem(IMPRESSORA_KEY, JSON.stringify({
+          printerConfig: { ...state.printerConfig }, autoPrint: Boolean(state.autoPrint), savedAt: Date.now()
+        }));
+        return true;
+      } catch (e) { return false; }
+    }
+    function migrarImpressoraAntiga() {
+      // chaves antigas do estado + qualquer chave antiga de impressora
+      const candidatas = [...LEGACY_KEYS];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k !== IMPRESSORA_KEY && /impressora|printer/i.test(k)
+            && !/reserva|assinatura/i.test(k) && !candidatas.includes(k)) candidatas.push(k);
+        }
+      } catch (e) { /* sem acesso: segue sem migrar */ }
+      for (const k of candidatas) {
+        try {
+          const achada = extrairConfigImpressora(JSON.parse(localStorage.getItem(k) || 'null'));
+          if (achada && String(achada.printerConfig.printerName || '').trim()) return achada;
+        } catch (e) { /* chave ilegivel: tenta a proxima */ }
+      }
+      return null;
+    }
+    function aplicarImpressoraSalva(salva) {
+      if (!salva) return false;
+      state.printerConfig = normalizarConfigImpressora({ ...state.printerConfig, ...salva.printerConfig });
+      if (typeof salva.autoPrint === 'boolean') state.autoPrint = salva.autoPrint;
+      salvarImpressoraDedicada();
+      return true;
+    }
     const CHANNEL_NAME = 'nova_alianca_sync_v2';
 
     const state = {
@@ -4121,6 +4174,7 @@ var qrcode = function() {
           // padrao antes da primeira leitura da nuvem (G1). A assinatura
           // nasce alinhada ao padrao e a publicacao fica aguardando a nuvem.
           state.printerConfig = normalizarConfigImpressora({ ...state.printerConfig, v18DirectDefaultApplied: true });
+          aplicarImpressoraSalva(lerImpressoraDedicada() || migrarImpressoraAntiga());
           assinaturaCardapio = JSON.stringify(dadosCardapio());
           coletarPinLegado(null);
           return;
@@ -4197,6 +4251,10 @@ var qrcode = function() {
           state.printerConfig.v18DirectDefaultApplied = true;
           migracaoImpressoraV18Pendente = true;
         }
+        // chave propria da impressora vence o estado compartilhado
+        aplicarImpressoraSalva(lerImpressoraDedicada()
+          || (!String(state.printerConfig.printerName || '').trim() ? migrarImpressoraAntiga() : null)
+          || extrairConfigImpressora(data));
         if (typeof data.soundEnabled === 'boolean') state.soundEnabled = data.soundEnabled;
         if (typeof data.whatsAvisoPronto === 'boolean') state.whatsAvisoPronto = data.whatsAvisoPronto;
         // PIN legado (texto puro) so vira candidato de migracao para hash;
@@ -4278,6 +4336,7 @@ var qrcode = function() {
     // quando salvou e false quando nem o núcleo coube — sem fingir sucesso e
     // sem apagar a cópia anterior (setItem que falha não apaga o que estava).
     function saveSharedState() {
+      salvarImpressoraDedicada();
       const base = {
         categories: state.categories,
         products: produtosSemImagensBase64(state.products),
@@ -5429,6 +5488,9 @@ service cloud.firestore {
       sanduichesAusentes,
       dadosCardapio,
       montarTicketEscPos,
+      escolherImpressoraAutomatica, ehTermicaProvavel, procurarEConfigurarImpressora,
+      localizarImpressoraDireta, reimprimirPendentesSemImprimir, lerImpressoraDedicada,
+      migrarImpressoraAntiga, IMPRESSORA_KEY,
       textoParaHexCP850,
       presetOasisAtivo,
       colunasImpressora,
@@ -6529,6 +6591,17 @@ service cloud.firestore {
       }
     };
 
+    function showToastAcao(msg, rotuloBotao, acaoJs) {
+      const container = document.getElementById('toast-container');
+      if (!container) { showToast(msg, 'error'); return; }
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto p-3.5 rounded-2xl border shadow-2xl text-xs font-bold flex flex-wrap items-center gap-3 animate-slide-up bg-red-950 text-red-200 border-red-500';
+      el.innerHTML = `<span class="flex-1 min-w-[180px]">${escapeHtml(msg)}</span>`
+        + `<button type="button" onclick="${acaoJs};this.parentElement.remove()" class="px-4 py-3 rounded-xl bg-gold-500 text-burgundy-950 font-extrabold text-sm shadow">${escapeHtml(rotuloBotao)}</button>`
+        + `<button type="button" onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100">✕</button>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 15000);
+    }
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -6619,6 +6692,7 @@ service cloud.firestore {
 
     window.toggleAutoPrint = (checked) => {
       state.autoPrint = Boolean(checked);
+      salvarImpressoraDedicada();
       saveSharedState(); // v8 item 28: persiste a preferência
       restaurarControlesSomImpressao(); // v16: sincroniza o checkbox do balcão e o da config
       showToast(state.autoPrint ? (modoImpressaoDireta() ? `Auto-impressão direta ativada para ${nomeImpressoraConfigurada()} (sem abrir página).` : `Auto-impressão ${larguraPapelImpressora()}mm ativada para novos pedidos.`) : 'Auto-impressão desativada.', 'info');
@@ -7577,7 +7651,8 @@ service cloud.firestore {
         preset,
         cutPaper: c.cutPaper !== false,
         openDrawer: c.openDrawer === true,
-        v18DirectDefaultApplied: c.v18DirectDefaultApplied === true
+        v18DirectDefaultApplied: c.v18DirectDefaultApplied === true,
+        escolhida: c.escolhida === true
       };
       if (preset === 'oasis-oia-8387') {
         base.mode = 'direta';
@@ -7667,6 +7742,7 @@ service cloud.firestore {
 
     function salvarConfigImpressora(mensagem) {
       state.printerConfig = normalizarConfigImpressora(state.printerConfig);
+      salvarImpressoraDedicada();
       saveSharedState();
       aplicarConfigImpressora();
       renderPrinterConfig();
@@ -7684,6 +7760,7 @@ service cloud.firestore {
     window.setPrinterName = (v) => {
       const nome = String(v || '').trim().slice(0, 80) || (presetOasisAtivo() ? '' : 'Elgin i9');
       state.printerConfig.printerName = nome;
+      state.printerConfig.escolhida = Boolean(nome);
       salvarConfigImpressora(nome ? `Impressora direta configurada: ${nome}.` : 'Nome da impressora limpo — escolha na lista do QZ Tray.');
     };
 
@@ -7735,31 +7812,109 @@ service cloud.firestore {
       const el = document.getElementById(id);
       if (el) { el.textContent = texto; el.className = 'na-imp-estado ' + (ok ? 'ok' : 'erro'); }
     }
+    // 27/12/2026: procurar e escolher sozinho. Padrao do Windows ou uma
+    // unica termica provavel entra e salva; varias ambiguas viram botoes
+    // grandes na tela (nunca so campo de texto).
+    function nomesImpressorasQz(lista) {
+      const nomes = (Array.isArray(lista) ? lista : [lista])
+        .map(n => typeof n === 'object' && n ? (n.name || n.printer || '') : String(n || ''))
+        .map(n => n.trim()).filter(Boolean);
+      return [...new Set(nomes)];
+    }
+    function ehImpressoraVirtual(nome) {
+      return /pdf|xps|onenote|fax|microsoft print|enviar para/i.test(String(nome || ''));
+    }
+    function ehTermicaProvavel(nome) {
+      return /pos[-\s]?58|pos58|elgin|oasis|oásis|oia[-\s]?8387|58\s?mm|thermal|térmica|termica|generic\s*\/\s*text|epson\s*tm|bematech|daruma|sweda|i9\b/i.test(String(nome || ''));
+    }
+    function escolherImpressoraAutomatica(nomes, padrao) {
+      const lista = (nomes || []).filter(n => !ehImpressoraVirtual(n));
+      const atual = state.printerConfig && state.printerConfig.escolhida
+        ? String(state.printerConfig.printerName || '').trim() : '';
+      if (atual && lista.includes(atual)) return atual;
+      const termicas = lista.filter(ehTermicaProvavel);
+      if (padrao && lista.includes(padrao) && ehTermicaProvavel(padrao)) return padrao;
+      if (termicas.length === 1) return termicas[0];
+      if (lista.length === 1) return lista[0];
+      if (padrao && lista.includes(padrao) && termicas.length === 0) return padrao;
+      return '';
+    }
+    function renderListaImpressorasGrande(nomes, escolhida) {
+      const box = document.getElementById('imp-lista-grande');
+      const sel = document.getElementById('imp-guia-lista');
+      if (sel) {
+        sel.innerHTML = '<option value="">— escolha a impressora —</option>'
+          + nomes.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        sel.disabled = !nomes.length;
+        if (escolhida) sel.value = escolhida;
+      }
+      if (!box) return;
+      box.innerHTML = nomes.length
+        ? '<p class="text-xs font-extrabold">Toque na impressora do balcão:</p>' + nomes.map(n =>
+          `<button type="button" onclick="escolherImpressoraGuia(this.dataset.nome)" data-nome="${escapeHtml(n)}" class="w-full text-left px-4 py-4 rounded-2xl font-extrabold text-base shadow border ${n === escolhida ? 'bg-emerald-700 text-white border-emerald-500' : 'bg-stone-100 dark:bg-surface-elevatedDark border-stone-300 dark:border-white/15'}">🖨️ ${escapeHtml(n)}${n === escolhida ? ' ✓ escolhida e salva' : ''}</button>`).join('')
+        : '';
+    }
+    function definirImpressoraEscolhida(nome, origem) {
+      const limpo = String(nome || '').trim().slice(0, 80);
+      if (!limpo) return '';
+      state.printerConfig.printerName = limpo;
+      state.printerConfig.escolhida = true;
+      salvarConfigImpressora();
+      atualizarStatusImpressaoDireta(`Impressora escolhida e salva neste computador: ${limpo}${origem ? ' (' + origem + ')' : ''}. Pedido novo sai nela sem abrir página.`, 'success');
+      estadoGuiaOasis('guia-estado-lista', `✅ Impressora escolhida e salva: ${limpo}. Agora imprima o cupom de teste.`, true);
+      return limpo;
+    }
+    async function procurarEConfigurarImpressora(qz) {
+      const nomes = nomesImpressorasQz(await qz.printers.find());
+      let padrao = '';
+      try {
+        if (qz.printers && typeof qz.printers.getDefault === 'function') {
+          padrao = nomesImpressorasQz(await qz.printers.getDefault())[0] || '';
+        }
+      } catch (e) { padrao = ''; }
+      if (!nomes.length) {
+        renderListaImpressorasGrande([], '');
+        throw new Error('o QZ não encontrou nenhuma impressora neste computador. Confira cabo USB, fonte ligada e a impressora instalada no Windows.');
+      }
+      const automatica = escolherImpressoraAutomatica(nomes, padrao);
+      if (automatica) {
+        const origem = automatica === nomeImpressoraConfigurada() ? 'já estava salva'
+          : automatica === padrao ? 'padrão do Windows' : 'única térmica encontrada';
+        definirImpressoraEscolhida(automatica, origem);
+        renderListaImpressorasGrande(nomes, automatica);
+        return automatica;
+      }
+      renderListaImpressorasGrande(nomes, '');
+      estadoGuiaOasis('guia-estado-lista', `QZ encontrou ${nomes.length} impressoras. Toque na do balcão na lista grande abaixo (pode ser POS-58).`, false);
+      throw new Error(`achei ${nomes.length} impressoras (${nomes.join(', ')}), mas nenhuma é claramente a térmica. Toque na impressora do balcão na lista grande em ADM → Impressora.`);
+    }
     window.procurarImpressorasQz = async (btn) => {
       if (btn) btn.disabled = true;
       try {
         const qz = await conectarQzTray();
-        const lista = await qz.printers.find();
-        const nomes = (Array.isArray(lista) ? lista : [lista]).map(n => typeof n === 'object' ? (n.name || n.printer || '') : String(n || '')).filter(Boolean);
-        const sel = document.getElementById('imp-guia-lista');
-        if (sel) {
-          sel.innerHTML = '<option value="">— escolha a impressora —</option>' + nomes.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-          sel.disabled = !nomes.length;
-          if (nomeImpressoraConfigurada() && nomes.includes(nomeImpressoraConfigurada())) sel.value = nomeImpressoraConfigurada();
-        }
-        estadoGuiaOasis('guia-estado-lista', nomes.length
-          ? `QZ encontrou ${nomes.length} impressora(s): ${nomes.join(', ')}. Escolha a da Oásis pelo nome real no Windows.`
-          : 'O QZ não encontrou nenhuma impressora. Confira cabo USB, fonte ligada e a impressora instalada no Windows.', nomes.length > 0);
+        const escolhida = await procurarEConfigurarImpressora(qz);
+        showToast(`Impressora escolhida e salva: ${escolhida}.`, 'success');
+        reimprimirPendentesSemImprimir();
+        return escolhida;
       } catch (err) {
         estadoGuiaOasis('guia-estado-lista', mensagemErroImpressaoDireta(err), false);
+        atualizarStatusImpressaoDireta(`Impressão direta não conectou: ${mensagemErroImpressaoDireta(err)}`, 'error');
+        return '';
       } finally { if (btn) btn.disabled = false; }
+    };
+    window.procurarEscolherImpressoraAgora = async (btn) => {
+      try { switchPanelTab('adm'); } catch (e) {}
+      try { switchAdmTab('impressora'); } catch (e) {}
+      const box = document.getElementById('imp-lista-grande');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return window.procurarImpressorasQz(btn);
     };
     window.escolherImpressoraGuia = (nome) => {
       const limpo = String(nome || '').trim();
       if (!limpo) return;
-      state.printerConfig.printerName = limpo;
-      salvarConfigImpressora(`Impressora escolhida da lista do QZ: ${limpo}.`);
-      estadoGuiaOasis('guia-estado-lista', `Impressora configurada: ${limpo}. Agora imprima o cupom de teste.`, true);
+      definirImpressoraEscolhida(limpo, 'escolhida na lista do QZ');
+      showToast(`Impressora escolhida e salva: ${limpo}.`, 'success');
+      reimprimirPendentesSemImprimir();
     };
     window.testeGuiadoOasis = async (btn) => {
       if (!presetOasisAtivo()) {
@@ -8360,19 +8515,14 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
 
     async function localizarImpressoraDireta(qz) {
       const nome = nomeImpressoraConfigurada();
-      if (!nome) throw new Error('nenhuma impressora escolhida. Use “Procurar impressoras no QZ Tray” e escolha o nome real no Windows (pode ser POS-58).');
-      let encontrada = null;
-      try {
-        encontrada = await qz.printers.find(nome);
-      } catch (err) {
-        encontrada = null;
+      if (nome) {
+        let encontrada = null;
+        try { encontrada = await qz.printers.find(nome); } catch (err) { encontrada = null; }
+        encontrada = nomesImpressorasQz(encontrada)[0] || null;
+        if (encontrada) return encontrada;
+        // nome salvo sumiu (trocou impressora/driver): procura de novo sozinho
       }
-      if (Array.isArray(encontrada)) encontrada = encontrada[0];
-      if (encontrada && typeof encontrada === 'object') encontrada = encontrada.name || encontrada.printer || null;
-      if (!encontrada) {
-        throw new Error(`impressora “${nome}” não encontrada. Confira o nome exato dela no Windows e corrija em ADM → Impressora.`);
-      }
-      return String(encontrada);
+      return procurarEConfigurarImpressora(qz);
     }
 
     window.conectarImpressoraDireta = async () => {
@@ -8385,10 +8535,11 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
         const impressora = await localizarImpressoraDireta(qz);
         atualizarStatusImpressaoDireta(`Impressão direta conectada: ${impressora}. Pedido novo sai sem abrir página.${assinaturaQzConfigurada() ? ' Assinatura configurada.' : ' Se o QZ pedir Allow, instale o certificado em ADM → Impressora e marque Remember + Allow uma vez.'}`, 'success');
         showToast(`Conectado à ${impressora}.`, 'success');
+        reimprimirPendentesSemImprimir();
         return true;
       } catch (err) {
         atualizarStatusImpressaoDireta(`Impressão direta não conectou: ${mensagemErroImpressaoDireta(err)}`, 'error');
-        showToast(`Não conectou à impressora: ${mensagemErroImpressaoDireta(err)}`, 'error');
+        showToastAcao(`Não conectou à impressora: ${mensagemErroImpressaoDireta(err)}`, 'Procurar e escolher impressora agora', 'procurarEscolherImpressoraAgora(this)');
         return false;
       }
     };
@@ -8675,6 +8826,19 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
       renderAll();
       return false;
     }
+    // 27/12/2026: pedido que chegou sem impressora nao se perde: ao
+    // escolher/conectar, os pendentes nao impressos (ativos, sem selo de
+    // seguranca) imprimem 1x; ja impresso nunca duplica (printed + fila).
+    function reimprimirPendentesSemImprimir() {
+      if (!state.autoPrint || !modoImpressaoDireta() || !nomeImpressoraConfigurada()) return 0;
+      const pendentes = state.orders
+        .filter(o => o && !o.printed && !o.archived && !o.autoImpressaoSegurada
+          && !['Entregue', 'Cancelado'].includes(o.status))
+        .sort((a, b) => (Number(a.seq) || 0) - (Number(b.seq) || 0));
+      pendentes.forEach(o => tentarImpressaoAutomatica(o.id));
+      if (pendentes.length) showToast(`Imprimindo ${pendentes.length} pedido(s) que estava(m) sem imprimir.`, 'info');
+      return pendentes.length;
+    }
     // impressão automática: só a primeira aba que reivindicar o pedido imprime
     function tentarImpressaoAutomatica(orderId) {
       const pedidoAuto = state.orders.find(o => o && o.id === orderId);
@@ -8722,7 +8886,11 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
           liberarReservaImpressao(orderId);
           atualizarStatusImpressaoDireta(`Impressão direta falhou: ${mensagemErroImpressaoDireta(err)}`, 'error');
           appendAudit(`Falha ao imprimir comanda #${order ? order.orderNumber : orderId}: ${mensagemErroImpressaoDireta(err)}`);
-          showToast(`Não imprimiu${order ? ` o pedido #${order.orderNumber}` : ''}: ${mensagemErroImpressaoDireta(err)} Ele continua como não impresso — toque em Imprimir para tentar de novo.`, 'error');
+          if (/impressora/i.test(mensagemErroImpressaoDireta(err))) {
+            showToastAcao(`Não imprimiu${order ? ` o pedido #${order.orderNumber}` : ''}: ${mensagemErroImpressaoDireta(err)} Ele continua como não impresso e sai sozinho depois de escolher.`, 'Procurar e escolher impressora agora', 'procurarEscolherImpressoraAgora(this)');
+          } else {
+            showToast(`Não imprimiu${order ? ` o pedido #${order.orderNumber}` : ''}: ${mensagemErroImpressaoDireta(err)} Ele continua como não impresso — toque em Imprimir para tentar de novo.`, 'error');
+          }
         } finally {
           impressoesNaFila.delete(orderId);
         }
