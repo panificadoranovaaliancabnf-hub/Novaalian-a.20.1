@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#420808" />
-  <meta name="na-versao" content="20261226-0948" />
+  <meta name="na-versao" content="20261227-seguranca" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -3080,11 +3080,29 @@ var qrcode = function() {
             </div>
           </form>
           <details class="text-xs">
-            <summary class="font-extrabold cursor-pointer">📜 Regras do Firestore necessárias (copiar no Console)</summary>
-            <p class="text-stone-500 mt-1">Sem a escrita em <code>nova_alianca_config/menu</code> o ADM recebe <em>permission-denied</em> e o produto novo não aparece no cliente. Cole no Firebase Console → Firestore → Regras e clique em Publicar. Estas regras não são publicadas por este arquivo. Sem login no ADM, a escrita continua aberta a quem tiver a config pública — passo futuro: login do ADM e fechar a escrita.</p>
+            <summary class="font-extrabold cursor-pointer">📜 Regras do Firestore — FASE 1, colar agora (copiar no Console)</summary>
+            <p class="text-stone-500 mt-1">Funcionam hoje, sem login: pedido só entra no formato certo (mesa 01–20 travada pelo QR, status inicial, itens/total em faixa, comanda com nome+telefone), identidade do pedido não muda, auditoria ninguém lê. Cole no Firebase Console → Firestore Database → Regras e clique em Publicar. Estas regras não são publicadas por este arquivo. Limite honesto: sem a conta do balcão (fase 2), quem tiver a config pública ainda lê a lista de pedidos e escreve cardápio/estoque/status dentro destes formatos.</p>
             <pre class="firestore-rules-pre mt-2 p-3 rounded-xl bg-black/80 text-emerald-300 text-[11px] overflow-x-auto whitespace-pre"></pre>
-            <button type="button" onclick="copiarRegrasFirestore()" class="mt-2 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">📋 Copiar regras</button>
+            <button type="button" onclick="copiarRegrasFirestore(1)" class="mt-2 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">📋 Copiar regras da fase 1</button>
           </details>
+          <details class="text-xs">
+            <summary class="font-extrabold cursor-pointer">🔐 Regras FASE 2 — só depois de criar a conta do balcão (NÃO colar ainda)</summary>
+            <p class="text-red-600 dark:text-red-400 font-bold mt-1">⚠️ NÃO cole ainda: sem a conta criada e logada abaixo, o balcão perde o acesso à nuvem. Ordem: 1) Firebase Console → Authentication → ativar E-mail/senha; 2) criar o usuário do balcão; 3) trocar TROCAR-EMAIL-DO-BALCAO nas regras pelo e-mail criado; 4) entrar na conta aqui embaixo e conferir “Conectado como…”; 5) só então colar e publicar. Se travar, volte para a fase 1. Fecha lista de pedidos, cardápio, estoque e auditoria só para a conta do balcão; o cliente segue sem login e o PIN continua abrindo o ADM.</p>
+            <pre class="firestore-rules-fase2-pre mt-2 p-3 rounded-xl bg-black/80 text-amber-300 text-[11px] overflow-x-auto whitespace-pre"></pre>
+            <button type="button" onclick="copiarRegrasFirestore(2)" class="mt-2 px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">📋 Copiar regras da fase 2</button>
+          </details>
+          <form onsubmit="entrarContaBalcao(event)" class="text-xs space-y-2 rounded-2xl border border-gold-500/40 p-3">
+            <p class="font-extrabold">🔑 Conta do balcão (Firebase Auth) — opcional hoje, obrigatória na fase 2</p>
+            <p id="balcao-conta-status" class="text-stone-500">Sem conta conectada: o balcão funciona com o PIN local e as regras da fase 1. A senha nunca é salva por este arquivo (quem guarda a sessão é o Firebase).</p>
+            <div class="grid sm:grid-cols-2 gap-2">
+              <input id="balcao-email" type="email" autocomplete="username" placeholder="E-mail da conta do balcão" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10" />
+              <input id="balcao-senha" type="password" autocomplete="current-password" placeholder="Senha da conta (só o dono digita)" class="w-full px-3 py-2 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark border border-stone-300 dark:border-white/10" />
+            </div>
+            <div class="flex gap-2">
+              <button type="submit" class="px-3 py-2 rounded-xl bg-burgundy-900 text-gold-400 font-extrabold">Entrar na conta do balcão</button>
+              <button type="button" id="balcao-sair-btn" onclick="sairContaBalcao()" class="hidden px-3 py-2 rounded-xl bg-stone-200 dark:bg-surface-elevatedDark font-extrabold">Sair da conta</button>
+            </div>
+          </form>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <form onsubmit="changeAdminPin(event)" class="bg-surface-cardLight dark:bg-surface-cardDark p-5 rounded-2xl border border-stone-200 dark:border-white/10 space-y-3">
@@ -4041,7 +4059,7 @@ var qrcode = function() {
       const now = new Date();
       state.auditLog.unshift({
         id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-        action,
+        action: String(action || '').slice(0, 300), // SEGURANCA-20261227: regra da auditoria
         at: `${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
       });
       state.auditLog = state.auditLog.slice(0, 80);
@@ -4451,41 +4469,370 @@ var qrcode = function() {
     // NÃO foram publicadas por este arquivo: precisam ser coladas e publicadas
     // manualmente no Firebase Console. Sem a escrita em nova_alianca_config,
     // o ADM recebe permission-denied e o produto novo não chega ao cliente.
-    // AVISO HONESTO (26/12/2026): sem login no ADM, as regras nao conseguem
-    // distinguir o balcao de qualquer pessoa com a config publica. Estas
-    // sao as menos abertas que mantem o funcionamento atual: sem delete
-    // em nada, pedidos so create/update com formato basico e cardapio/
-    // estoque sem apagar documento. O cliente ja escuta SO os proprios
-    // pedidos (IDs do aparelho). Passo futuro: login do ADM (Firebase
-    // Auth) e trocar os "if true" de escrita por request.auth != null.
-    const REGRAS_FIRESTORE_TEXTO = `rules_version = '2';
+    // SEGURANCA-20261227: fase 1 valida create (mesa/status/itens/faixas/
+    // campos), congela a identidade no update e fecha a auditoria, sem
+    // quebrar o balcao so com PIN. Fase 2 (conta do balcao no Firebase
+    // Auth, login opcional ja neste ADM) fecha lista/cardapio/estoque/
+    // auditoria so para a conta — colar so depois de criar a conta e
+    // entrar nela aqui. O cliente escuta SO os proprios pedidos.
+    const REGRAS_FIRESTORE_TEXTO = `// Panificadora Nova Aliança — regras Firestore FASE 1 (27/12/2026)
+// Colar no Firebase Console -> Firestore Database -> Regras -> Publicar.
+// Funciona HOJE, sem login: o balcão continua só com o PIN local.
+// O que fecha: pedido só entra no formato certo (mesa 01-20 travada pelo QR,
+// status inicial, itens/total em faixa, campos limitados, nome+telefone da
+// comanda); identidade do pedido não muda no update; auditoria não é lida
+// nem apagada; cardápio/estoque só nos formatos do sistema; resto negado.
+// Limite honesto: sem login do balcão (fase 2), quem tiver a config pública
+// ainda consegue ler a lista de pedidos e escrever cardápio/estoque/status
+// dentro destes formatos. As regras não somam os itens (não há laço nas
+// regras): preço/total divergente é sinalizado no ADM pelo catálogo.
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // CARDAPIO — leitura publica (cliente sem login); escrita do balcao.
+
+    function texto(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+    function numero(v, min, max) {
+      return v is number && v >= min && v <= max;
+    }
+    function mesaValida(m) {
+      return m in ['01','02','03','04','05','06','07','08','09','10',
+                   '11','12','13','14','15','16','17','18','19','20'];
+    }
+    function statusValido(s) {
+      return s in ['Novo pedido','Recebido','Em preparação','Pronto',
+                   'Entregue','Cancelado'];
+    }
+    // Campos que o cliente pode gravar ao criar o pedido (nada além disso).
+    function camposPedidoCliente(d) {
+      return d.keys().hasOnly(['id','seq','orderNumber','mesa','mesaLocked',
+        'cycleId','cycleNumber','customerName','customerWhatsapp',
+        'generalNotes','items','status','printed','weighedAt','createdAt',
+        'updatedAt','dateStr','timeStr','history','total','isEstimated',
+        'stockBaixado','stockPendente'])
+        && d.keys().hasAll(['id','seq','orderNumber','mesa','mesaLocked',
+        'customerName','customerWhatsapp','items','status','printed',
+        'createdAt','updatedAt','total']);
+    }
+    function pedidoBaseValido(d, orderId) {
+      return d.id == orderId
+        && d.seq is int && d.seq >= 1 && d.seq <= 1000000
+        && texto(d.orderNumber, 3, 20)
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 30
+        && d.status == 'Novo pedido'
+        && d.printed == false
+        && numero(d.total, 0, 10000)
+        && d.createdAt is int && d.createdAt > 0
+        && d.createdAt <= request.time.toMillis() + 600000
+        && d.updatedAt is int && d.updatedAt > 0
+        && d.updatedAt <= request.time.toMillis() + 600000
+        && (!('isEstimated' in d) || d.isEstimated is bool)
+        && (!('stockBaixado' in d) || d.stockBaixado is bool)
+        && (!('stockPendente' in d) || d.stockPendente is bool)
+        && (!('generalNotes' in d) || texto(d.generalNotes, 0, 300))
+        && (!('cycleId' in d) || texto(d.cycleId, 0, 80))
+        && (!('cycleNumber' in d)
+            || (d.cycleNumber is int && d.cycleNumber >= 1 && d.cycleNumber <= 10000))
+        && (!('dateStr' in d) || texto(d.dateStr, 0, 20))
+        && (!('timeStr' in d) || texto(d.timeStr, 0, 20))
+        && (!('history' in d)
+            || (d.history is list && d.history.size() >= 1 && d.history.size() <= 10));
+    }
+    // Pedido do cliente: mesa 01-20 travada pelo QR + comanda por pessoa.
+    function pedidoClienteValido(d, orderId) {
+      return camposPedidoCliente(d)
+        && pedidoBaseValido(d, orderId)
+        && mesaValida(d.mesa)
+        && d.mesaLocked == true
+        && texto(d.customerName, 2, 60)
+        && texto(d.customerWhatsapp, 10, 20)
+        && (!('weighedAt' in d) || d.weighedAt == null);
+    }
+    // Pedido manual do balcão (sem login ainda: mesmo formato, origem marcada).
+    function pedidoBalcaoValido(d, orderId) {
+      return d.keys().hasOnly(['id','seq','orderNumber','mesa','mesaLocked',
+          'cycleId','cycleNumber','customerName','customerWhatsapp',
+          'generalNotes','items','status','origin','printed','weighedAt',
+          'createdAt','updatedAt','dateStr','timeStr','history','total',
+          'isEstimated','stockBaixado','stockPendente'])
+        && d.keys().hasAll(['id','seq','orderNumber','mesa','customerName',
+          'items','status','origin','printed','createdAt','updatedAt','total'])
+        && pedidoBaseValido(d, orderId)
+        && d.origin == 'balcao'
+        && (mesaValida(d.mesa) || d.mesa == 'Balcão')
+        && texto(d.customerName, 1, 60)
+        && (!('customerWhatsapp' in d) || texto(d.customerWhatsapp, 0, 20))
+        && (!('mesaLocked' in d) || d.mesaLocked == false)
+        && (!('weighedAt' in d) || d.weighedAt == null
+            || (d.weighedAt is int && d.weighedAt > 0));
+    }
+    // Update (status/pesagem/impresso/arquivar): identidade congelada.
+    function pedidoUpdateValido() {
+      let d = request.resource.data;
+      let a = resource.data;
+      return statusValido(d.status)
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 30
+        && numero(d.total, 0, 10000)
+        && (!('id' in a) || d.id == a.id)
+        && (!('orderNumber' in a) || d.orderNumber == a.orderNumber)
+        && (!('mesa' in a) || d.mesa == a.mesa)
+        && (!('customerName' in a) || d.customerName == a.customerName)
+        && (!('customerWhatsapp' in a) || d.customerWhatsapp == a.customerWhatsapp)
+        && (!('createdAt' in a) || d.createdAt == a.createdAt)
+        && (!('seq' in a) || d.seq == a.seq);
+    }
+    function cardapioValido(d) {
+      return (!('products' in d)
+          || (d.products is list && d.products.size() <= 500))
+        && (!('categories' in d)
+          || (d.categories is list && d.categories.size() <= 100))
+        && (!('tables' in d)
+          || (d.tables is list && d.tables.size() <= 20))
+        && (!('baseMenuUrl' in d) || texto(d.baseMenuUrl, 0, 300))
+        && (!('updatedAt' in d) || d.updatedAt is int);
+    }
+    function estoqueValido(d, productId) {
+      return d.keys().hasOnly(['productId','qty','min','unit','supplier',
+          'updatedAt','alertedLow'])
+        && d.productId == productId
+        && numero(d.qty, 0, 100000)
+        && (!('min' in d) || numero(d.min, 0, 100000))
+        && (!('unit' in d) || texto(d.unit, 1, 10))
+        && (!('supplier' in d) || texto(d.supplier, 0, 80))
+        && (!('alertedLow' in d) || d.alertedLow is bool)
+        && (!('updatedAt' in d) || d.updatedAt is int);
+    }
+
+    // CARDÁPIO — leitura pública (cliente sem login); escrita só no formato.
     match /nova_alianca_config/{document} {
       allow read: if true;
-      allow create, update: if true; // futuro: request.auth != null
+      allow create, update: if document == 'menu'
+        && cardapioValido(request.resource.data);
       allow delete: if false;
     }
-    // PEDIDOS — cliente cria; balcao atualiza status. Ninguem apaga.
+    // PEDIDOS — cliente cria validado; balcão atualiza sem trocar identidade.
+    // get = cliente lê o próprio pedido; list ainda aberta nesta fase
+    // (o ADM sem login precisa listar; fecha na fase 2).
     match /nova_alianca_orders/{orderId} {
-      allow read: if true;
-      allow create: if request.resource.data.items is list
-                    && request.resource.data.total is number;
-      allow update: if true; // futuro: request.auth != null
+      allow get, list: if true;
+      allow create: if pedidoClienteValido(request.resource.data, orderId)
+        || pedidoBalcaoValido(request.resource.data, orderId);
+      allow update: if pedidoUpdateValido();
       allow delete: if false;
     }
-    // ESTOQUE — leitura publica ("Esgotado"); escrita do balcao/cliente
-    // na baixa transacional. Sem delete de documento.
+    // ESTOQUE — leitura pública ("Esgotado"); escrita só no formato.
     match /nova_alianca_stock/{productId} {
       allow read: if true;
-      allow create, update: if true; // futuro: request.auth != null
-      allow delete: if true; // remover o controle de estoque apaga o doc
+      allow create, update: if estoqueValido(request.resource.data, productId);
+      allow delete: if true; // remover o controle apaga o doc (fecha na fase 2)
     }
-    // AUDITORIA — balcao registra e le. Sem delete.
+    // AUDITORIA — só grava, ninguém lê/altera/apaga pela nuvem.
     match /nova_alianca_audit/{entryId} {
-      allow read, create, update: if true; // futuro: request.auth != null
+      allow read, update, delete: if false;
+      allow create: if request.resource.data.keys()
+          .hasOnly(['id','action','at','createdAt'])
+        && request.resource.data.id == entryId
+        && texto(request.resource.data.action, 1, 300)
+        && texto(request.resource.data.at, 0, 40)
+        && request.resource.data.createdAt is int;
+    }
+    // Qualquer outra coleção: negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}`;
+    const REGRAS_FIRESTORE_FASE2_TEXTO = `// Panificadora Nova Aliança — regras Firestore FASE 2 (27/12/2026)
+// *** NÃO COLAR AINDA *** Só depois de TODOS os passos, nesta ordem:
+// 1) Firebase Console -> Authentication -> Sign-in method -> ativar
+//    "E-mail/senha".
+// 2) Authentication -> Users -> Add user: criar a conta do balcão
+//    (e-mail + senha forte; a senha fica só com o dono/Fabio, nunca no chat).
+// 3) Trocar TROCAR-EMAIL-DO-BALCAO abaixo pelo e-mail criado no passo 2.
+// 4) No ADM publicado -> Histórico & Segurança -> "Conta do balcão":
+//    entrar com esse e-mail/senha e conferir "Conectado como ...".
+// 5) Só então colar estas regras no Console -> Firestore -> Regras ->
+//    Publicar e testar: cardápio abre, pedido do cliente chega, ADM muda
+//    status e publica produto. Se algo travar, voltar para a fase 1.
+// O PIN local continua valendo para abrir o ADM; a conta é a chave da nuvem.
+// Fecha: lista de pedidos, cardápio, estoque (exceto baixa do cliente),
+// auditoria e apagar — só a conta do balcão. Cliente segue sem login:
+// cria pedido validado, lê o próprio pedido e baixa estoque.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ehBalcao() {
+      return request.auth != null
+        && request.auth.token.email == 'TROCAR-EMAIL-DO-BALCAO';
+    }
+    function texto(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+    function numero(v, min, max) {
+      return v is number && v >= min && v <= max;
+    }
+    function mesaValida(m) {
+      return m in ['01','02','03','04','05','06','07','08','09','10',
+                   '11','12','13','14','15','16','17','18','19','20'];
+    }
+    function statusValido(s) {
+      return s in ['Novo pedido','Recebido','Em preparação','Pronto',
+                   'Entregue','Cancelado'];
+    }
+    // Campos que o cliente pode gravar ao criar o pedido (nada além disso).
+    function camposPedidoCliente(d) {
+      return d.keys().hasOnly(['id','seq','orderNumber','mesa','mesaLocked',
+        'cycleId','cycleNumber','customerName','customerWhatsapp',
+        'generalNotes','items','status','printed','weighedAt','createdAt',
+        'updatedAt','dateStr','timeStr','history','total','isEstimated',
+        'stockBaixado','stockPendente'])
+        && d.keys().hasAll(['id','seq','orderNumber','mesa','mesaLocked',
+        'customerName','customerWhatsapp','items','status','printed',
+        'createdAt','updatedAt','total']);
+    }
+    function pedidoBaseValido(d, orderId) {
+      return d.id == orderId
+        && d.seq is int && d.seq >= 1 && d.seq <= 1000000
+        && texto(d.orderNumber, 3, 20)
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 30
+        && d.status == 'Novo pedido'
+        && d.printed == false
+        && numero(d.total, 0, 10000)
+        && d.createdAt is int && d.createdAt > 0
+        && d.createdAt <= request.time.toMillis() + 600000
+        && d.updatedAt is int && d.updatedAt > 0
+        && d.updatedAt <= request.time.toMillis() + 600000
+        && (!('isEstimated' in d) || d.isEstimated is bool)
+        && (!('stockBaixado' in d) || d.stockBaixado is bool)
+        && (!('stockPendente' in d) || d.stockPendente is bool)
+        && (!('generalNotes' in d) || texto(d.generalNotes, 0, 300))
+        && (!('cycleId' in d) || texto(d.cycleId, 0, 80))
+        && (!('cycleNumber' in d)
+            || (d.cycleNumber is int && d.cycleNumber >= 1 && d.cycleNumber <= 10000))
+        && (!('dateStr' in d) || texto(d.dateStr, 0, 20))
+        && (!('timeStr' in d) || texto(d.timeStr, 0, 20))
+        && (!('history' in d)
+            || (d.history is list && d.history.size() >= 1 && d.history.size() <= 10));
+    }
+    // Pedido do cliente: mesa 01-20 travada pelo QR + comanda por pessoa.
+    function pedidoClienteValido(d, orderId) {
+      return camposPedidoCliente(d)
+        && pedidoBaseValido(d, orderId)
+        && mesaValida(d.mesa)
+        && d.mesaLocked == true
+        && texto(d.customerName, 2, 60)
+        && texto(d.customerWhatsapp, 10, 20)
+        && (!('weighedAt' in d) || d.weighedAt == null);
+    }
+    // Pedido manual do balcão (sem login ainda: mesmo formato, origem marcada).
+    function pedidoBalcaoValido(d, orderId) {
+      return d.keys().hasOnly(['id','seq','orderNumber','mesa','mesaLocked',
+          'cycleId','cycleNumber','customerName','customerWhatsapp',
+          'generalNotes','items','status','origin','printed','weighedAt',
+          'createdAt','updatedAt','dateStr','timeStr','history','total',
+          'isEstimated','stockBaixado','stockPendente'])
+        && d.keys().hasAll(['id','seq','orderNumber','mesa','customerName',
+          'items','status','origin','printed','createdAt','updatedAt','total'])
+        && pedidoBaseValido(d, orderId)
+        && d.origin == 'balcao'
+        && (mesaValida(d.mesa) || d.mesa == 'Balcão')
+        && texto(d.customerName, 1, 60)
+        && (!('customerWhatsapp' in d) || texto(d.customerWhatsapp, 0, 20))
+        && (!('mesaLocked' in d) || d.mesaLocked == false)
+        && (!('weighedAt' in d) || d.weighedAt == null
+            || (d.weighedAt is int && d.weighedAt > 0));
+    }
+    // Update (status/pesagem/impresso/arquivar): identidade congelada.
+    function pedidoUpdateValido() {
+      let d = request.resource.data;
+      let a = resource.data;
+      return statusValido(d.status)
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 30
+        && numero(d.total, 0, 10000)
+        && (!('id' in a) || d.id == a.id)
+        && (!('orderNumber' in a) || d.orderNumber == a.orderNumber)
+        && (!('mesa' in a) || d.mesa == a.mesa)
+        && (!('customerName' in a) || d.customerName == a.customerName)
+        && (!('customerWhatsapp' in a) || d.customerWhatsapp == a.customerWhatsapp)
+        && (!('createdAt' in a) || d.createdAt == a.createdAt)
+        && (!('seq' in a) || d.seq == a.seq);
+    }
+    function cardapioValido(d) {
+      return (!('products' in d)
+          || (d.products is list && d.products.size() <= 500))
+        && (!('categories' in d)
+          || (d.categories is list && d.categories.size() <= 100))
+        && (!('tables' in d)
+          || (d.tables is list && d.tables.size() <= 20))
+        && (!('baseMenuUrl' in d) || texto(d.baseMenuUrl, 0, 300))
+        && (!('updatedAt' in d) || d.updatedAt is int);
+    }
+    function estoqueValido(d, productId) {
+      return d.keys().hasOnly(['productId','qty','min','unit','supplier',
+          'updatedAt','alertedLow'])
+        && d.productId == productId
+        && numero(d.qty, 0, 100000)
+        && (!('min' in d) || numero(d.min, 0, 100000))
+        && (!('unit' in d) || texto(d.unit, 1, 10))
+        && (!('supplier' in d) || texto(d.supplier, 0, 80))
+        && (!('alertedLow' in d) || d.alertedLow is bool)
+        && (!('updatedAt' in d) || d.updatedAt is int);
+    }
+
+    // CARDÁPIO — leitura pública (cliente sem login); escrita só no formato.
+    match /nova_alianca_config/{document} {
+      allow read: if true;
+      allow create, update: if ehBalcao() && document == 'menu'
+        && cardapioValido(request.resource.data);
       allow delete: if false;
+    }
+    // PEDIDOS — cliente cria validado; balcão atualiza sem trocar identidade.
+    // get = cliente lê o próprio pedido (id longo aleatório);
+    // list = só a conta do balcão (ninguém mais lê as comandas).
+    match /nova_alianca_orders/{orderId} {
+      allow get: if true;
+      allow list: if ehBalcao();
+      allow create: if pedidoClienteValido(request.resource.data, orderId)
+        || (ehBalcao() && pedidoBalcaoValido(request.resource.data, orderId));
+      // Balcão atualiza; cliente só marca a baixa de estoque do próprio pedido.
+      allow update: if (ehBalcao() && pedidoUpdateValido())
+        || (request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['stockBaixado','stockPendente','updatedAt'])
+            && request.resource.data.stockBaixado == true);
+      allow delete: if ehBalcao(); // reset de fábrica logado
+    }
+    // ESTOQUE — leitura pública ("Esgotado"); escrita só no formato.
+    match /nova_alianca_stock/{productId} {
+      allow read: if true;
+      allow create: if ehBalcao()
+        && estoqueValido(request.resource.data, productId);
+      // Balcão mexe livre no formato; cliente sem login só BAIXA (diminui)
+      // até 1000 unidades, mexendo só em qty/updatedAt — nunca aumenta,
+      // nunca zera de uma vez além do pedido, nunca troca fornecedor/mínimo.
+      allow update: if estoqueValido(request.resource.data, productId)
+        && (ehBalcao()
+          || (request.resource.data.qty <= resource.data.qty
+              && resource.data.qty - request.resource.data.qty <= 1000
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['qty','updatedAt','productId'])));
+      allow delete: if ehBalcao();
+    }
+    // AUDITORIA — só grava, ninguém lê/altera/apaga pela nuvem.
+    match /nova_alianca_audit/{entryId} {
+      allow read: if ehBalcao();
+      allow update, delete: if false;
+      allow create: if ehBalcao() && request.resource.data.keys()
+          .hasOnly(['id','action','at','createdAt'])
+        && request.resource.data.id == entryId
+        && texto(request.resource.data.action, 1, 300)
+        && texto(request.resource.data.at, 0, 40)
+        && request.resource.data.createdAt is int;
+    }
+    // Qualquer outra coleção: negado.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }`;
@@ -4643,8 +4990,8 @@ service cloud.firestore {
     window.dismissPublishBanner = () => {
       document.getElementById('cardapio-publish-banner')?.classList.add('hidden');
     };
-    window.copiarRegrasFirestore = () => {
-      const texto = REGRAS_FIRESTORE_TEXTO;
+    window.copiarRegrasFirestore = (fase) => {
+      const texto = fase === 2 ? REGRAS_FIRESTORE_FASE2_TEXTO : REGRAS_FIRESTORE_TEXTO;
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(texto)
           .then(() => showToast('Regras do Firestore copiadas! Cole no Firebase Console → Firestore → Regras e clique em Publicar.', 'success'))
@@ -4655,6 +5002,7 @@ service cloud.firestore {
     };
     function preencherRegrasFirestore() {
       document.querySelectorAll('.firestore-rules-pre').forEach(el => { el.textContent = REGRAS_FIRESTORE_TEXTO; });
+      document.querySelectorAll('.firestore-rules-fase2-pre').forEach(el => { el.textContent = REGRAS_FIRESTORE_FASE2_TEXTO; });
     }
 
     if (syncChannel) {
@@ -4799,6 +5147,171 @@ service cloud.firestore {
         && o.items.every(i => i && typeof i === 'object' && (!i.addons || Array.isArray(i.addons)));
     }
 
+    // SEGURANCA-20261227: pedido que chega da nuvem e tratado como nao
+    // confiavel. Sanitiza/clampa tudo (texto, numeros, itens) e descarta o
+    // que nao tem mesa 01-20/Balcao, status conhecido ou itens — payload
+    // gigante/forjado nao trava o KDS nem a impressora.
+    function numeroClamp(v, min, max, padrao) {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao;
+    }
+    function sanitizarPedidoRemoto(ro) {
+      if (!ro || typeof ro !== 'object' || !ID_SEGURO.test(String(ro.id || ''))) return null;
+      const mesaBruta = String(ro.mesa || '').trim();
+      const mesa = mesaBruta === 'Balcão' ? 'Balcão'
+        : (/^\d{1,2}$/.test(mesaBruta) ? mesaBruta.padStart(2, '0') : '');
+      if (!mesa || (mesa !== 'Balcão' && (Number(mesa) < 1 || Number(mesa) > 20))) return null;
+      if (!ORDER_STATUSES.includes(ro.status)) return null;
+      if (!Array.isArray(ro.items)) return null;
+      const items = ro.items.filter(it => it && typeof it === 'object').slice(0, 50).map(it => ({
+        cartItemId: String(it.cartItemId || '').slice(0, 80),
+        productId: String(it.productId || it.id || '').slice(0, 80),
+        name: String(it.name || 'Item').slice(0, 120),
+        sellMode: ['unit', 'kg', '100g'].includes(it.sellMode) ? it.sellMode : 'unit',
+        basePrice: numeroClamp(it.basePrice ?? it.unitPrice, 0, 10000, 0),
+        avgUnitWeightGrams: numeroClamp(it.avgUnitWeightGrams, 0, 100000, 0),
+        qty: Math.round(numeroClamp(it.qty, 1, 99, 1)),
+        unitPrice: numeroClamp(it.unitPrice, 0, 10000, 0),
+        variant: String(it.variant || '').slice(0, 60),
+        addons: (Array.isArray(it.addons) ? it.addons : []).filter(x => x && x.name).slice(0, 20)
+          .map(x => ({ name: String(x.name).slice(0, 60), price: numeroClamp(x.price, 0, 10000, 0) })),
+        estimatedWeightGrams: numeroClamp(it.estimatedWeightGrams, 0, 1000000, 0),
+        actualWeightGrams: (it.actualWeightGrams === null || it.actualWeightGrams === undefined)
+          ? null : numeroClamp(it.actualWeightGrams, 0, 1000000, null),
+        estimatedSubtotal: numeroClamp(it.estimatedSubtotal, 0, 100000, 0),
+        finalSubtotal: (it.finalSubtotal === null || it.finalSubtotal === undefined)
+          ? null : numeroClamp(it.finalSubtotal, 0, 100000, null),
+        notes: String(it.notes || '').slice(0, 120)
+      }));
+      if (!items.length) return null;
+      const texto = (v, n) => String(v ?? '').slice(0, n);
+      const bool = (v) => v === true;
+      const instante = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, 4102444800000) : null; };
+      return {
+        id: String(ro.id), seq: Math.round(numeroClamp(ro.seq, 0, 1000000, 0)),
+        orderNumber: texto(ro.orderNumber, 20) || String(ro.id).slice(0, 20),
+        mesa, mesaLocked: bool(ro.mesaLocked),
+        cycleId: texto(ro.cycleId, 80), cycleNumber: Math.round(numeroClamp(ro.cycleNumber, 1, 10000, 1)),
+        customerName: texto(ro.customerName, 60) || 'Sem nome',
+        customerWhatsapp: texto(ro.customerWhatsapp, 20),
+        generalNotes: texto(ro.generalNotes, 300),
+        items, status: ro.status,
+        origin: ro.origin === 'balcao' ? 'balcao' : undefined,
+        printed: bool(ro.printed), printedAt: instante(ro.printedAt),
+        weighedAt: instante(ro.weighedAt),
+        createdAt: instante(ro.createdAt) || Date.now(),
+        updatedAt: instante(ro.updatedAt) || 0,
+        dateStr: texto(ro.dateStr, 20), timeStr: texto(ro.timeStr, 20),
+        history: (Array.isArray(ro.history) ? ro.history : []).filter(h => h && typeof h === 'object').slice(0, 50)
+          .map(h => ({ status: texto(h.status, 40), at: texto(h.at, 20) })),
+        total: numeroClamp(ro.total, 0, 100000, 0),
+        totalRecebido: numeroClamp(ro.total, 0, 100000, 0),
+        isEstimated: bool(ro.isEstimated), archived: bool(ro.archived),
+        stockBaixado: bool(ro.stockBaixado), stockPendente: bool(ro.stockPendente),
+        stockBaixadoLocal: bool(ro.stockBaixadoLocal), stockDevolvido: bool(ro.stockDevolvido),
+        stockSemEstoque: bool(ro.stockSemEstoque), stockConflitoEstoque: bool(ro.stockConflitoEstoque),
+        whatsappProntoAvisadoEm: instante(ro.whatsappProntoAvisadoEm),
+        whatsappProntoPendente: bool(ro.whatsappProntoPendente),
+        possivelDuplicado: bool(ro.possivelDuplicado),
+        autoImpressaoSegurada: bool(ro.autoImpressaoSegurada)
+      };
+    }
+    // SEGURANCA-20261227: recalcula pelo CATALOGO e sinaliza divergencia de
+    // preco/total (pedido forjado com preco menor, produto fora do cardapio,
+    // adicional inventado, total que nao bate com a soma). Nao reescreve o
+    // total sozinho: o selo no card manda conferir no caixa — preco pode ter
+    // mudado depois do pedido legitimo. Pedido manual do balcao nao entra
+    // (preco pode ser ajustado no PDV de proposito).
+    function somaLinhasPedido(order) {
+      return Number((order.items || []).reduce((s, it) => {
+        const v = it.finalSubtotal !== null && it.finalSubtotal !== undefined
+          ? Number(it.finalSubtotal)
+          : Number(it.estimatedSubtotal ?? ((it.unitPrice || 0) * (it.qty || 1)));
+        return s + (Number.isFinite(v) ? v : 0);
+      }, 0).toFixed(2));
+    }
+    function totalPeloCatalogo(order) {
+      let total = 0;
+      (order.items || []).forEach(it => {
+        const prod = state.products.find(p => p.id === it.productId);
+        if (!prod) { total += Number(it.finalSubtotal ?? it.estimatedSubtotal ?? 0) || 0; return; }
+        const addonsCat = (it.addons || []).reduce((s, ad) => {
+          const cat = (prod.addons || []).find(x => x.name === ad.name);
+          return s + (cat ? Number(cat.price) || 0 : 0);
+        }, 0);
+        if (isWeightMode(prod.sellMode)) {
+          const gramas = Number(it.actualWeightGrams) > 0 ? Number(it.actualWeightGrams)
+            : Number(it.estimatedWeightGrams) || 0;
+          const divisor = prod.sellMode === '100g' ? 100 : 1000;
+          total += (gramas / divisor) * (Number(prod.price) || 0) + addonsCat * (Number(it.qty) || 1);
+        } else {
+          total += ((Number(prod.price) || 0) + addonsCat) * (Number(it.qty) || 1);
+        }
+      });
+      return Number(total.toFixed(2));
+    }
+    function divergenciasPedido(order) {
+      if (!order || order.origin === 'balcao') return [];
+      const avisos = [];
+      if (order.totalRecebido !== undefined && order.totalRecebido !== null
+          && Math.abs(Number(order.totalRecebido) - somaLinhasPedido(order)) > 0.02) {
+        avisos.push(`total enviado ${formatBRL(order.totalRecebido)} difere da soma dos itens ${formatBRL(somaLinhasPedido(order))}`);
+      }
+      (order.items || []).forEach(it => {
+        const prod = state.products.find(p => p.id === it.productId);
+        if (!prod) { avisos.push(`produto fora do cardápio: ${it.name}`); return; }
+        if (it.sellMode !== prod.sellMode) avisos.push(`modo de venda difere do cardápio: ${it.name}`);
+        const base = Number(it.basePrice ?? it.unitPrice) || 0;
+        if (Math.abs(base - (Number(prod.price) || 0)) > 0.01) {
+          avisos.push(`preço difere do cardápio: ${it.name} (pedido ${formatBRL(base)}, cardápio ${formatBRL(prod.price)})`);
+        }
+        let addonsCat = 0;
+        (it.addons || []).forEach(ad => {
+          const cat = (prod.addons || []).find(x => x.name === ad.name);
+          if (!cat) avisos.push(`adicional fora do cardápio: ${ad.name} (${it.name})`);
+          else {
+            addonsCat += Number(cat.price) || 0;
+            if (Math.abs((Number(ad.price) || 0) - (Number(cat.price) || 0)) > 0.01) {
+              avisos.push(`preço do adicional difere: ${ad.name} (${it.name})`);
+            }
+          }
+        });
+        if (Array.isArray(prod.variants) && prod.variants.length && it.variant
+            && !prod.variants.includes(it.variant)) {
+          avisos.push(`opção fora do cardápio: ${it.variant} (${it.name})`);
+        }
+        if (!isWeightMode(prod.sellMode)) {
+          const esperado = Number(((Number(prod.price) || 0) + addonsCat).toFixed(2));
+          if (Math.abs((Number(it.unitPrice) || 0) - esperado) > 0.02) {
+            avisos.push(`valor unitário difere do cardápio: ${it.name} (pedido ${formatBRL(it.unitPrice)}, cardápio ${formatBRL(esperado)})`);
+          }
+        } else {
+          const divisor = prod.sellMode === '100g' ? 100 : 1000;
+          const esperadoEst = Number((((Number(it.estimatedWeightGrams) || 0) / divisor)
+            * (Number(prod.price) || 0) + addonsCat * (Number(it.qty) || 1)).toFixed(2));
+          if (Math.abs((Number(it.estimatedSubtotal) || 0) - esperadoEst) > 0.05) {
+            avisos.push(`estimativa por peso difere do cardápio: ${it.name}`);
+          }
+          const avg = Number(prod.avgUnitWeightGrams) || 0;
+          if (avg > 0) {
+            const esperadoGramas = avg * (Number(it.qty) || 1);
+            if (Math.abs((Number(it.estimatedWeightGrams) || 0) - esperadoGramas)
+                > Math.max(2, esperadoGramas * 0.02)) {
+              avisos.push(`peso estimado difere do cardápio: ${it.name}`);
+            }
+          }
+        }
+      });
+      return [...new Set(avisos)].slice(0, 6);
+    }
+    // SEGURANCA-20261227 anti-spam: assinatura p/ detectar o mesmo pedido
+    // repetido em rajada (mesma mesa+telefone+itens em 90 s).
+    function assinaturaPedido(o) {
+      const itens = (o.items || []).map(it => [it.productId, it.qty, it.variant || '',
+        (it.addons || []).map(x => x.name).sort().join('+')].join(':')).sort().join('|');
+      return [o.mesa, String(o.customerWhatsapp || '').replace(/\D/g, ''), itens].join('#');
+    }
+
     // v8 item 24: pedidos ignorados por formato inválido — contador visível até dispensar
     const pedidosInvalidosVistos = new Set();
     let pedidosInvalidosCount = 0;
@@ -4886,7 +5399,8 @@ service cloud.firestore {
       codigoBarrasDuplicado,
       verificarDisponibilidadeItens,
       listarEstoqueBaixo,
-      REGRAS_FIRESTORE_TEXTO,
+      REGRAS_FIRESTORE_TEXTO, REGRAS_FIRESTORE_FASE2_TEXTO,
+      divergenciasPedido, totalPeloCatalogo, sanitizarPedidoRemoto, assinaturaPedido, // SEGURANCA-20261227
       // instala uma ponte Firestore simulada (em memória) no lugar da real
       definirPonteSimulada(ponte) {
         cancelarEscutas.forEach(parar => { try { parar(); } catch (e) {} });
@@ -4938,6 +5452,55 @@ service cloud.firestore {
     };
     }
 
+    // SEGURANCA-20261227: conta do balcao (Firebase Auth). Opcional hoje;
+    // obrigatoria so depois de colar as regras da fase 2. PIN continua.
+    function atualizarStatusContaBalcao(user) {
+      const el = document.getElementById('balcao-conta-status');
+      const sair = document.getElementById('balcao-sair-btn');
+      window.__naBalcaoUserEmail = user && user.email ? String(user.email) : '';
+      if (el) el.textContent = user && user.email
+        ? `✅ Conectado como ${user.email}. Com as regras da fase 2 publicadas, só esta conta lê comandas e escreve cardápio/estoque.`
+        : 'Sem conta conectada: o balcão funciona com o PIN local e as regras da fase 1. A senha nunca é salva por este arquivo (quem guarda a sessão é o Firebase).';
+      if (sair) sair.classList.toggle('hidden', !(user && user.email));
+    }
+    window.entrarContaBalcao = async (ev) => {
+      if (ev) ev.preventDefault();
+      const email = (document.getElementById('balcao-email')?.value || '').trim();
+      const senhaEl = document.getElementById('balcao-senha');
+      const senha = senhaEl ? senhaEl.value : '';
+      if (!email || !senha) { showToast('Informe o e-mail e a senha da conta do balcão.', 'error'); return; }
+      if (!window.__novaAliancaFirestore) await initOptionalFirebaseBridge(true);
+      const bridge = window.__novaAliancaFirestore;
+      if (!bridge || !bridge.signInContaBalcao) {
+        showToast('Conta do balcão indisponível agora (sem conexão com o Firebase). O balcão segue com o PIN.', 'error');
+        return;
+      }
+      try {
+        const cred = await bridge.signInContaBalcao(email, senha);
+        if (senhaEl) senhaEl.value = '';
+        atualizarStatusContaBalcao(cred && cred.user);
+        appendAudit(`Conta do balcão conectada (${email}).`);
+        showToast(`✅ Conta do balcão conectada: ${email}`, 'success');
+      } catch (err) {
+        if (senhaEl) senhaEl.value = '';
+        const codigo = String(err && err.code || '');
+        const msg = codigo.includes('operation-not-allowed')
+          ? 'Ative E-mail/senha no Firebase Console → Authentication → Sign-in method e crie o usuário do balcão.'
+          : codigo.includes('invalid-credential') || codigo.includes('wrong-password') || codigo.includes('user-not-found')
+            ? 'E-mail ou senha não conferem (ou a conta ainda não foi criada no Firebase Console).'
+            : codigo.includes('too-many-requests')
+              ? 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
+              : 'Não foi possível entrar na conta do balcão. Confira a internet e tente de novo.';
+        showToast(msg, 'error');
+      }
+    };
+    window.sairContaBalcao = async () => {
+      const bridge = window.__novaAliancaFirestore;
+      try { if (bridge && bridge.signOutContaBalcao) await bridge.signOutContaBalcao(); } catch (e) { /* ignore */ }
+      atualizarStatusContaBalcao(null);
+      showToast('Conta do balcão desconectada. Com regras da fase 2, a nuvem fecha até entrar de novo.', 'info');
+    };
+
     // Ponte Firestore em tempo real (mesmas coleções do Painel do Cliente)
     async function initOptionalFirebaseBridge(forceReconnect = false) {
       populateFirebaseFormFields();
@@ -4951,9 +5514,12 @@ service cloud.firestore {
       const geracao = ++geracaoPonte;
       updateFirebaseStatusBadge(false, 'Conectando à nuvem…');
       try {
-        const [{ initializeApp, getApps }, { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, query, orderBy, limit, runTransaction, getDoc }] = await Promise.all([
+        const [{ initializeApp, getApps }, { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, query, orderBy, limit, runTransaction, getDoc }, authMod] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
+          // SEGURANCA-20261227: Auth e opcional — se nao carregar, o balcao
+          // segue so com PIN + regras fase 1, sem quebrar nada.
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js').catch(() => null)
         ]);
         if (geracao !== geracaoPonte) return;
         cancelarEscutas.forEach(parar => parar());
@@ -4963,6 +5529,16 @@ service cloud.firestore {
         const db = getFirestore(app);
         const bridge = { db, doc, setDoc, deleteDoc, runTransaction, getDoc }; // v20: transação p/ baixa de estoque
         window.__novaAliancaFirestore = bridge;
+        // SEGURANCA-20261227: conta do balcao (fase 2). Sessao guardada pelo
+        // Firebase; senha nunca salva aqui. Sem conta, tudo segue como hoje.
+        if (authMod && authMod.getAuth) {
+          try {
+            bridge.auth = authMod.getAuth(app);
+            bridge.signInContaBalcao = (email, senha) => authMod.signInWithEmailAndPassword(bridge.auth, email, senha);
+            bridge.signOutContaBalcao = () => authMod.signOut(bridge.auth);
+            authMod.onAuthStateChanged(bridge.auth, (user) => atualizarStatusContaBalcao(user));
+          } catch (e) { console.warn('Conta do balcão indisponível:', e); }
+        }
 
         let primeiraCarga = true;
         const pararPedidos = onSnapshot(query(collection(db, 'nova_alianca_orders'), orderBy('createdAt', 'desc'), limit(200)), (snap) => {
@@ -4973,9 +5549,9 @@ service cloud.firestore {
           let mudou = false;
           const novos = [];
           snap.forEach(d => {
-            const ro = { ...d.data(), id: d.id };
-            if (!pedidoValido(ro)) { if (registrarPedidoInvalido(ro.id)) mudou = true; return; } // v8 item 24
-            if (ro.serverReceivedAt && typeof ro.serverReceivedAt === 'object' && ro.serverReceivedAt.seconds) ro.serverReceivedAt = ro.serverReceivedAt.seconds * 1000;
+            // SEGURANCA-20261227: remoto sanitizado/clampado antes de tudo.
+            const ro = sanitizarPedidoRemoto({ ...d.data(), id: d.id });
+            if (!ro) { if (registrarPedidoInvalido(d.id)) mudou = true; return; }
             if (arquivadosLocais.has(String(ro.id))) ro.archived = true;
             const local = byId.get(ro.id);
             const tr = Number(ro.updatedAt) || 0;
@@ -4994,6 +5570,15 @@ service cloud.firestore {
           // v20: baixa de estoque dos pedidos que chegam do cliente (só 1x:
           // processarBaixaEstoquePedido ignora pedidos já baixados; pedidos
           // offline do cliente chegam com stockPendente=true)
+          // SEGURANCA-20261227 anti-spam: mesmo pedido repetido em 90 s
+          // ganha selo e nao imprime sozinho (imprimir manual continua).
+          novos.forEach(o => {
+            const assinatura = assinaturaPedido(o);
+            const repetido = state.orders.some(x => x && x.id !== o.id && !x.archived
+              && assinaturaPedido(x) === assinatura
+              && Math.abs((Number(x.createdAt) || 0) - (Number(o.createdAt) || 0)) <= 90000);
+            if (repetido) o.possivelDuplicado = true;
+          });
           const idsNovos = new Set(novos.map(o => o.id));
           state.orders
             .filter(o => !o.archived && (idsNovos.has(o.id) || o.stockPendente) && !o.stockBaixado && !o.stockBaixadoLocal)
@@ -6119,6 +6704,14 @@ service cloud.firestore {
                 </div>
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${meta.badge}">${escapeHtml(order.status)}</span>
               </div>
+
+              ${(() => { const dv = divergenciasPedido(order); return dv.length ? `
+                <div class="p-2.5 rounded-xl bg-red-600/15 border border-red-500/60 text-red-700 dark:text-red-300 text-[11px] font-bold space-y-1">
+                  <div>⚠️ Conferir preço/total no caixa — pelo cardápio seria ${formatBRL(totalPeloCatalogo(order))} (no pedido: ${formatBRL(order.total)})</div>
+                  ${dv.map(av => `<div>• ${escapeHtml(av)}</div>`).join('')}
+                </div>` : ''; })()}
+              ${order.possivelDuplicado ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/50 text-amber-800 dark:text-amber-300 text-[11px] font-bold">⚠️ Possível pedido repetido/spam (mesma mesa, telefone e itens em até 90 s). Confira antes de preparar.</div>` : ''}
+              ${order.autoImpressaoSegurada && !order.printed ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/50 text-amber-800 dark:text-amber-300 text-[11px] font-bold">🛡️ Não imprimiu sozinho (segurança/anti-spam). Confira e toque em Imprimir se for pedido de verdade.</div>` : ''}
 
               <!-- Weight Status Callout -->
               ${hasWeightItems ? `
@@ -7978,8 +8571,31 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
         }
       } catch (e) { /* ignore */ }
     }
+    // SEGURANCA-20261227 anti-spam: pedido divergente, repetido ou rajada
+    // (mais de 6 automáticas em 1 minuto) NAO imprime sozinho — ganha selo
+    // no card e o operador imprime manual se for de verdade. Pedido manual
+    // do balcao e impressao manual nunca sao segurados. Configuracao da
+    // impressora/QZ nao muda.
+    const autoImpressoesRecentes = [];
+    function segurarAutoImpressao(order, motivo) {
+      order.autoImpressaoSegurada = true;
+      appendAudit(`Auto-impressão segurada (segurança) no pedido #${order.orderNumber}: ${motivo}.`);
+      saveSharedState();
+      showToast(`🛡️ Pedido #${order.orderNumber} não imprimiu sozinho (${motivo}). Confira no card e imprima manual se for de verdade.`, 'error');
+      renderAll();
+      return false;
+    }
     // impressão automática: só a primeira aba que reivindicar o pedido imprime
     function tentarImpressaoAutomatica(orderId) {
+      const pedidoAuto = state.orders.find(o => o && o.id === orderId);
+      if (pedidoAuto && pedidoAuto.origin !== 'balcao') {
+        if (pedidoAuto.possivelDuplicado) return segurarAutoImpressao(pedidoAuto, 'possível repetido/spam');
+        if (divergenciasPedido(pedidoAuto).length) return segurarAutoImpressao(pedidoAuto, 'preço/total divergente do cardápio');
+        const agoraAuto = Date.now();
+        while (autoImpressoesRecentes.length && autoImpressoesRecentes[0] < agoraAuto - 60000) autoImpressoesRecentes.shift();
+        if (autoImpressoesRecentes.length >= 6) return segurarAutoImpressao(pedidoAuto, 'rajada de pedidos');
+        autoImpressoesRecentes.push(agoraAuto);
+      }
       const reservas = carregarReservasImpressao();
       const outra = reservas[orderId];
       if (outra && outra.tabId !== TAB_ID) return false;
@@ -9217,6 +9833,7 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
         totalEntregue: somar(validos.filter(o => o.status === 'Entregue')),
         totalAberto: somar(validos.filter(o => o.status !== 'Entregue')),
         cancelados: { pedidos: cancelados.length, total: somar(cancelados) },
+        divergentes: validos.filter(o => divergenciasPedido(o).length).length, // SEGURANCA-20261227
         porMesa: Array.from(porMesa.values()).sort((a, b) => b.total - a.total),
         porPessoa: Array.from(porPessoa.values()).sort((a, b) => b.total - a.total)
       };
@@ -9233,6 +9850,7 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
           <div class="p-3 rounded-xl bg-stone-100 dark:bg-surface-elevatedDark"><div class="text-[10px] font-bold uppercase text-stone-500">Em aberto</div><div class="font-extrabold text-base">${formatBRL(f.totalAberto)}</div></div>
         </div>
         <p class="font-bold text-red-600 dark:text-red-400">Cancelados (fora do total): ${f.cancelados.pedidos} pedido(s) • ${formatBRL(f.cancelados.total)}</p>
+        ${f.divergentes ? `<p class="font-bold text-red-600 dark:text-red-400">⚠️ ${f.divergentes} pedido(s) de hoje com preço/total divergente do cardápio — conferir nos cards antes de fechar o caixa.</p>` : ''}
         <div class="grid sm:grid-cols-2 gap-3">
           <div><h4 class="font-extrabold mb-1">Por mesa</h4>${f.porMesa.length ? f.porMesa.map(m => `<div class="flex justify-between gap-2 p-2 rounded-lg bg-stone-100 dark:bg-surface-elevatedDark mb-1"><span class="font-bold">${escapeHtml(m.mesa === 'Balcão' ? 'Balcão' : 'Mesa ' + m.mesa)}</span><span class="font-mono">${m.pedidos} pedido(s) • ${formatBRL(m.total)}</span></div>`).join('') : '<p class="text-stone-500">Sem pedidos hoje.</p>'}</div>
           <div><h4 class="font-extrabold mb-1">Por pessoa / comanda</h4>${f.porPessoa.length ? f.porPessoa.map(pes => `<div class="flex justify-between gap-2 p-2 rounded-lg bg-stone-100 dark:bg-surface-elevatedDark mb-1"><span class="font-bold">${escapeHtml(pes.nome)}${pes.whatsapp ? ' • ' + escapeHtml(pes.whatsapp) : ''} <span class="text-stone-500">(${escapeHtml(pes.mesa === 'Balcão' ? 'Balcão' : 'Mesa ' + pes.mesa)})</span></span><span class="font-mono">${pes.pedidos} • ${formatBRL(pes.total)}</span></div>`).join('') : '<p class="text-stone-500">Sem comandas hoje.</p>'}</div>
@@ -9502,7 +10120,7 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
    para atualizar automatico e para o QZ lembrar a permissao. */
 (function () {
   'use strict';
-  window.NA_VERSAO_BALCAO = '20261226-0948';
+  window.NA_VERSAO_BALCAO = '20261227-seguranca';
   function el(id) { return document.getElementById(id); }
   if (!('serviceWorker' in navigator)) return;
   if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return;
