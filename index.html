@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#420808" />
-  <meta name="na-versao" content="20261226-0948" />
+  <meta name="na-versao" content="20261227-seguranca" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1287,6 +1287,57 @@
         escutasMeusPedidos.set(id, parar);
       });
     }
+    // SEGURANCA-20261227: o pedido que vai para a nuvem leva SO os campos
+    // permitidos pelas regras do Firestore (fase 1). pendingSync/syncErro e
+    // qualquer campo local ficam no aparelho — campo extra fazia a regra
+    // recusar o pedido inteiro.
+    const CAMPOS_PEDIDO_NUVEM = ['id','seq','orderNumber','mesa','mesaLocked',
+      'cycleId','cycleNumber','customerName','customerWhatsapp','generalNotes',
+      'items','status','printed','weighedAt','createdAt','updatedAt','dateStr',
+      'timeStr','history','total','isEstimated','stockBaixado','stockPendente'];
+    function payloadPedidoNuvem(order) {
+      const out = {};
+      CAMPOS_PEDIDO_NUVEM.forEach(k => {
+        if (order && order[k] !== undefined) out[k] = JSON.parse(JSON.stringify(order[k]));
+      });
+      return out;
+    }
+    // SEGURANCA-20261227: id do pedido longo e aleatorio (era timestamp +
+    // 4 caracteres): ninguem adivinha o id da comanda dos outros para ler.
+    function gerarIdPedidoSeguro() {
+      const alfabeto = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      let ale = '';
+      try {
+        const bytes = new Uint8Array(12);
+        crypto.getRandomValues(bytes);
+        bytes.forEach(b => { ale += alfabeto[b % alfabeto.length]; });
+      } catch (e) {
+        for (let i = 0; i < 12; i++) ale += alfabeto[Math.floor(Math.random() * alfabeto.length)];
+      }
+      return `ord_${Date.now()}_${ale}`;
+    }
+    // SEGURANCA-20261227 anti-spam no aparelho honesto: no maximo 6 pedidos
+    // em 10 minutos por celular. Comanda de mesa pede varias vezes, mas
+    // rajada de spam nao passa. (Quem forja fora do app e barrado pelas
+    // regras validadas + sinalizacao no ADM; limite de verdade por IP
+    // exige App Check/servidor — passo futuro.)
+    const ENVIOS_PEDIDO_KEY = 'nova_alianca_envios_pedido_v1';
+    function limiteEnviosPedido() {
+      try {
+        const agora = Date.now();
+        const lista = (JSON.parse(localStorage.getItem(ENVIOS_PEDIDO_KEY) || '[]') || [])
+          .filter(t => Number(t) > agora - 10 * 60 * 1000);
+        return { bloqueado: lista.length >= 6, lista };
+      } catch (e) { return { bloqueado: false, lista: [] }; }
+    }
+    function registrarEnvioPedido() {
+      try {
+        const { lista } = limiteEnviosPedido();
+        lista.push(Date.now());
+        localStorage.setItem(ENVIOS_PEDIDO_KEY, JSON.stringify(lista.slice(-12)));
+      } catch (e) { /* ignore */ }
+    }
+
     async function initClientFirebaseBridge() {
       const cfg = window.NOVA_ALIANCA_FIREBASE_CONFIG;
       if (!cfg || !cfg.projectId || !cfg.apiKey) { setSyncState('offline'); return; }
@@ -1399,7 +1450,7 @@
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields: toFirestoreFields(order) }),
+          body: JSON.stringify({ fields: toFirestoreFields(payloadPedidoNuvem(order)) }),
           ...(ctrl ? { signal: ctrl.signal } : {})
         });
         if (res.status === 400) order.__erroPermanente = true;
@@ -1470,7 +1521,7 @@
             // Pedido que ja existe na nuvem (reenvio) NUNCA e sobrescrito:
             // so a marca de baixa entra. Status/itens/total ficam os de la.
             if (existente) tx.set(orderRef, { stockBaixado: true, stockPendente: false, updatedAt: Date.now() }, { merge: true });
-            else tx.set(orderRef, { ...JSON.parse(JSON.stringify(order)), stockBaixado: true, updatedAt: Date.now() });
+            else tx.set(orderRef, { ...payloadPedidoNuvem(order), stockBaixado: true, updatedAt: Date.now() });
           });
           await Promise.race([transacao, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout-estoque')), 25000))]);
           if (jaBaixado) { order.stockBaixado = true; return { sent: true }; }
@@ -1504,8 +1555,7 @@
             ]);
             if (snap.exists()) return true;
           }
-          const limpo = JSON.parse(JSON.stringify(order));
-          delete limpo.__erroPermanente;
+          const limpo = payloadPedidoNuvem(order);
           await Promise.race([
             bridge.setDoc(bridge.doc(bridge.db, 'nova_alianca_orders', order.id), limpo),
             new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 25000))
@@ -1709,7 +1759,7 @@
     // 4. PRODUCT DETAIL MODAL & CART MANAGEMENT
     // =========================================================================
     function computeDetailItemPricing(prod) {
-      const qty = Math.max(1, Number(state.detailQty || 1));
+      const qty = Math.min(99, Math.max(1, Number(state.detailQty || 1))); // SEGURANCA-20261227
       const isW = isWeightMode(prod.sellMode);
       const addonsSelected = (prod.addons || []).filter(a => state.detailAddons.has(a.name));
       const addonsUnit = addonsSelected.reduce((s, a) => s + Number(a.price || 0), 0);
@@ -1830,7 +1880,7 @@
     window.stepDetailQty = (delta) => {
       const prod = state.products.find(p => p.id === state.detailProdId);
       if (!prod) return;
-      const next = Math.max(1, Number(state.detailQty || 1) + Number(delta || 0));
+      const next = Math.min(99, Math.max(1, Number(state.detailQty || 1) + Number(delta || 0))); // SEGURANCA-20261227
       // v20: não passa do estoque disponível quando o controle está ativo
       if (estoqueClienteControlado(prod.id) && next > estoqueClienteDisponivel(prod.id)) {
         state.detailQty = Math.max(1, estoqueClienteDisponivel(prod.id));
@@ -2164,6 +2214,19 @@
         showToast(`Estoque insuficiente: ${faltasEstoque.map(f => `${f.name} (só ${f.disponivel})`).join(', ')}. Ajuste a sacola.`, 'error');
         return;
       }
+      // SEGURANCA-20261227 anti-spam: sacola gigante nao vira comanda.
+      if (state.cart.length > 30) {
+        showToast('Sua sacola tem itens demais para um pedido só (máximo 30). Divida em dois pedidos ou chame um atendente.', 'error');
+        return;
+      }
+      if (getCartTotals().total > 10000) {
+        showToast('Pedido acima do limite do cardápio online. Chame um atendente no balcão para fechar esse pedido.', 'error');
+        return;
+      }
+      if (limiteEnviosPedido().bloqueado) {
+        showToast('Muitos pedidos em pouco tempo neste celular. Aguarde alguns minutos ou chame um atendente no balcão.', 'error');
+        return;
+      }
       // v7 (item 7): sem trava de QR não dá para saber a mesa — só escaneando o QR
       if (!isMesaLocked()) {
         showToast('Escaneie o QR Code da sua mesa antes de pedir. Sem o QR, não é possível identificar sua mesa.', 'error');
@@ -2206,7 +2269,7 @@
       let orderNumber = gerarCodigoPedido(state.mesa);
       while (state.orders.some(o => o && o.orderNumber === orderNumber)) orderNumber = gerarCodigoPedido(state.mesa);
       const now = new Date();
-      const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const orderId = gerarIdPedidoSeguro(); // SEGURANCA-20261227
 
       const order = {
         id: orderId,
@@ -2239,6 +2302,7 @@
         saveCycleState(state.cycleState);
       }
       saveMyOrderIds();
+      registrarEnvioPedido(); // SEGURANCA-20261227 anti-spam
       order.pendingSync = true;
       persistOrdersToLocal(order);
       queuePendingOrder(order); // fila ANTES da tentativa: fechar/recarregar nao perde o pedido
@@ -2773,6 +2837,7 @@
         revalidarSacola,
         escutarMeusPedidos,
         pushOrderToFirebase,
+        payloadPedidoNuvem, gerarIdPedidoSeguro, limiteEnviosPedido, // SEGURANCA-20261227
         loadCart,
         renderCartBadges,
         checkReadyOrdersNotifications,
@@ -2893,7 +2958,7 @@
      apagar sacola/fila/mesa travada (tudo fica no localStorage). */
 (function () {
   'use strict';
-  var VERSAO = '20261226-0948';
+  var VERSAO = '20261227-seguranca';
   window.NA_VERSAO_CLIENTE = VERSAO;
   var promptInstalar = null;
   var houveInteracao = false;
@@ -3024,7 +3089,7 @@
        Compartilhar pulsando + previa da linha "Adicionar a Tela de
        Inicio", p/ o cliente reconhecer na hora. A Apple nao deixa o
        site abrir o menu Compartilhar do Safari nem apertar esse botao
-       pelo cliente (a folha do navigator.share nao tem a opcao). */
+       pelo cliente (a folha de compartilhar nao tem a opcao). */
     var desenhoSafari = '<div aria-hidden="true" style="border:2px solid #d6c9b8;border-radius:18px;padding:10px 12px;background:#fffdf8">'
       + '<div style="text-align:center;font-size:26px;line-height:1;color:#7c2d12" class="animate-bounce">⬇</div>'
       + '<div style="display:flex;justify-content:space-around;align-items:center;background:#f3ead9;border-radius:14px;padding:8px 4px;font-size:20px;color:#57534e">'
