@@ -3267,9 +3267,13 @@ var qrcode = function() {
               <p class="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400 mt-2">Arquivo baixado bloqueado pelo Windows? Botão direito → <strong>Propriedades → Desbloquear</strong>. Ao abrir: <strong>Mais informações → Executar assim mesmo → Sim</strong>. O instalador confere cada passo e só termina com <strong>INSTALADO E CONFERIDO</strong>; se parar antes, fotografe a tela preta.</p>
             </div>
             <div id="qz-signature-status" class="text-xs font-bold rounded-xl px-3 py-2.5 border break-words bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200">Assinatura do QZ Tray não configurada: o QZ pode pedir Allow a cada impressão.</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="removerAssinaturaQz()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs shadow">Usar certificado do sistema / limpar assinatura salva</button>
+            </div>
+            <p class="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">Se o QZ mostrar <strong>“QZ Tray Demo Cert”</strong> ou <strong>Untrusted website</strong> com o Allow apagado: clique <strong>Block</strong> no aviso, aperte <strong>Ctrl+F5</strong> nesta página, toque no botão verde acima, baixe e rode o instalador até <strong>INSTALADO E CONFERIDO</strong>, feche e abra o QZ Tray e imprima o teste — o aviso certo mostra <strong>Panificadora Nova Aliança</strong>; aí marque Remember + Allow.</p>
             <details class="rounded-xl border border-stone-200 dark:border-white/10 p-3">
               <summary class="text-xs font-extrabold cursor-pointer">Avançado (opcional): assinatura manual colada</summary>
-              <p class="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400 mt-2">Só para quem já colou as chaves demo geradas no próprio PC (QZ Tray → Advanced → Site Manager → Create New). Se houver assinatura manual salva, ela tem preferência sobre o certificado embutido; remover as chaves volta ao embutido. Não precisa colar nada para usar o certificado da Nova Aliança.</p>
+              <p class="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400 mt-2">Não cole certificado demo: ele é detectado e ignorado automaticamente (o QZ o chama de “QZ Tray Demo Cert / Untrusted website” e apaga o Allow). Assinatura manual válida e dentro da validade tem preferência sobre o embutido; o botão verde acima limpa a salva e volta ao certificado do sistema. Não precisa colar nada para usar o certificado da Nova Aliança.</p>
             <div class="grid grid-cols-1 gap-3 text-xs mt-3">
               <div>
                 <label for="qz-certificate-input" class="block font-bold uppercase text-[10px] text-stone-500 mb-1">Conteúdo de digital-certificate.txt</label>
@@ -5438,6 +5442,8 @@ service cloud.firestore {
         certificadoQzInfo() {
           const e = lerAssinaturaQzEfetiva();
           return { origem: e.origem, certLen: e.certificate.length,
+            cn: e.info ? e.info.cn : null, emissorCn: e.info ? e.info.emissorCn : null,
+            ignorada: e.ignorada || null,
             raizLen: NA_QZ_RAIZ_PUBLICA.length, temChave: NA_QZ_CHAVE_PARTES.join('').length > 100,
             webCrypto: webCryptoDisponivelQz() };
         },
@@ -7904,10 +7910,89 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
         origem: 'embutida'
       };
     }
+    // 27/12/2026: certificado manual DEMO/invalido/expirado salvo neste
+    // navegador NUNCA vai ao QZ (popup "QZ Tray Demo Cert / Untrusted
+    // website" com Allow apagado, foto do PC do cliente). Detecta pelo
+    // CN/emissor/validade do X.509 e usa o embutido, avisando na tela.
+    function lerTlvQz(bytes, pos) {
+      if (pos + 2 > bytes.length) throw new Error('tlv');
+      const tag = bytes[pos]; let len = bytes[pos + 1]; let cab = 2;
+      if (len & 0x80) { const n = len & 0x7f; if (!n || n > 3 || pos + 2 + n > bytes.length) throw new Error('len');
+        len = 0; for (let i = 0; i < n; i++) len = len * 256 + bytes[pos + 2 + i]; cab = 2 + n; }
+      if (pos + cab + len > bytes.length) throw new Error('overflow');
+      return { tag, inicio: pos + cab, fim: pos + cab + len, proximo: pos + cab + len };
+    }
+    function textoAsn1Qz(bytes, tlv) {
+      const b = bytes.subarray(tlv.inicio, tlv.fim);
+      if (tlv.tag === 0x1e) { let t = ''; for (let i = 0; i + 1 < b.length; i += 2) t += String.fromCharCode(b[i] * 256 + b[i + 1]); return t; }
+      try { return new TextDecoder('utf-8').decode(b); } catch (e) { return String.fromCharCode.apply(null, b); }
+    }
+    function nomeCertQz(bytes, tlv) {
+      const nome = { cn: '', org: '' }; let pos = tlv.inicio;
+      while (pos < tlv.fim) { const set = lerTlvQz(bytes, pos); let p2 = set.inicio;
+        while (p2 < set.fim) { const par = lerTlvQz(bytes, p2); const oid = lerTlvQz(bytes, par.inicio);
+          const val = lerTlvQz(bytes, oid.proximo);
+          const oidTxt = Array.from(bytes.subarray(oid.inicio, oid.fim)).join('.');
+          if (oidTxt === '85.4.3') nome.cn = textoAsn1Qz(bytes, val);
+          if (oidTxt === '85.4.10') nome.org = textoAsn1Qz(bytes, val);
+          p2 = par.proximo; }
+        pos = set.proximo; }
+      return nome;
+    }
+    function dataCertQz(bytes, tlv) {
+      const t = textoAsn1Qz(bytes, tlv).replace(/[^0-9]/g, '');
+      let ano, resto;
+      if (tlv.tag === 0x17) { const aa = parseInt(t.slice(0, 2), 10); ano = aa < 50 ? 2000 + aa : 1900 + aa; resto = t.slice(2); }
+      else { ano = parseInt(t.slice(0, 4), 10); resto = t.slice(4); }
+      const d = new Date(Date.UTC(ano, parseInt(resto.slice(0, 2), 10) - 1, parseInt(resto.slice(2, 4), 10),
+        parseInt(resto.slice(4, 6) || '0', 10), parseInt(resto.slice(6, 8) || '0', 10), parseInt(resto.slice(8, 10) || '0', 10)));
+      return isNaN(d.getTime()) ? null : d;
+    }
+    function infoCertificadoQz(pem) {
+      try {
+        const buf = new Uint8Array(pemParaArrayBufferQz(pem));
+        const cert = lerTlvQz(buf, 0); const tbs = lerTlvQz(buf, cert.inicio);
+        let pos = tbs.inicio; let item = lerTlvQz(buf, pos);
+        if (item.tag === 0xa0) { pos = item.proximo; item = lerTlvQz(buf, pos); } // versao [0]
+        pos = item.proximo;                       // serial
+        pos = lerTlvQz(buf, pos).proximo;         // algoritmo
+        const emissorTlv = lerTlvQz(buf, pos); const emissor = nomeCertQz(buf, emissorTlv);
+        const validade = lerTlvQz(buf, emissorTlv.proximo);
+        const deTlv = lerTlvQz(buf, validade.inicio); const ateTlv = lerTlvQz(buf, deTlv.proximo);
+        const sujeito = nomeCertQz(buf, lerTlvQz(buf, validade.proximo));
+        return { cn: sujeito.cn, org: sujeito.org, emissorCn: emissor.cn, emissorOrg: emissor.org,
+          validoDe: dataCertQz(buf, deTlv), validoAte: dataCertQz(buf, ateTlv) };
+      } catch (e) { return null; }
+    }
+    function motivoIgnorarManualQz(info) {
+      if (!info || (!info.cn && !info.org)) return 'certificado manual inválido (não deu para ler nome/validade)';
+      const textos = [info.cn, info.org, info.emissorCn, info.emissorOrg].join(' ');
+      if (/qz\s*tray\s*demo|demo\s*cert/i.test(textos)) return 'certificado demo do QZ (“QZ Tray Demo Cert”)';
+      const agora = new Date();
+      if (info.validoAte && agora > info.validoAte) return 'certificado manual vencido em ' + info.validoAte.toLocaleDateString('pt-BR');
+      if (info.validoDe && agora < info.validoDe) return 'certificado manual ainda não válido (começa em ' + info.validoDe.toLocaleDateString('pt-BR') + ')';
+      return null;
+    }
     function lerAssinaturaQzEfetiva() {
-      const manual = lerAssinaturaQzSalva(); // lanca se colada invalida
-      if (manual) return { certificate: manual.certificate, privateKey: manual.privateKey, origem: 'manual' };
-      return assinaturaQzEmbutida();
+      let manual = null;
+      try { manual = lerAssinaturaQzSalva(); } catch (e) {
+        const emb = assinaturaQzEmbutida();
+        emb.info = infoCertificadoQz(emb.certificate);
+        emb.ignorada = { motivo: 'assinatura manual salva inválida/corrompida', cn: null };
+        return emb;
+      }
+      if (manual) {
+        const info = infoCertificadoQz(manual.certificate);
+        const motivo = motivoIgnorarManualQz(info);
+        if (!motivo) return { certificate: manual.certificate, privateKey: manual.privateKey, origem: 'manual', info };
+        const emb = assinaturaQzEmbutida();
+        emb.info = infoCertificadoQz(emb.certificate);
+        emb.ignorada = { motivo, cn: info ? (info.cn || info.org || null) : null };
+        return emb;
+      }
+      const emb = assinaturaQzEmbutida();
+      emb.info = infoCertificadoQz(emb.certificate);
+      return emb;
     }
     function webCryptoDisponivelQz() {
       return !!(window.crypto && window.crypto.subtle
@@ -8037,10 +8122,13 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
           texto = 'Certificado da Nova Aliança pronto, mas este navegador não liberou a assinatura segura (WebCrypto) — comum no arquivo local baixado (file://). Abra o balcão pelo link https no Chrome atualizado do PC da impressora para assinar e o QZ lembrar.';
           classe = 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200';
         } else if (efetiva.origem === 'manual') {
-          texto = 'Assinatura manual (avançado) ativa neste navegador, com preferência sobre o certificado embutido. Remover as chaves manuais volta ao certificado da Nova Aliança.';
+          texto = 'Diagnóstico: certificado MANUAL em uso neste navegador — nome (CN): “' + ((efetiva.info && efetiva.info.cn) || 'sem nome') + '”. Ele tem preferência sobre o embutido; o botão verde “Usar certificado do sistema / limpar assinatura salva” volta ao certificado da Nova Aliança.';
           classe = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200';
+        } else if (efetiva.ignorada) {
+          texto = '⚠️ Diagnóstico: havia ' + efetiva.ignorada.motivo + ' salvo neste navegador' + (efetiva.ignorada.cn ? ' (nome: “' + efetiva.ignorada.cn + '”)' : '') + ' — ele foi IGNORADO automaticamente e NÃO vai ao QZ. Em uso agora: certificado EMBUTIDO do sistema, nome (CN): “' + ((efetiva.info && efetiva.info.cn) || 'Panificadora Nova Aliança') + '”. Se o aviso do QZ ainda disser Untrusted website: clique Block, Ctrl+F5, rode o instalador até INSTALADO E CONFERIDO, feche/abra o QZ e teste de novo (Remember + Allow com o nome Panificadora Nova Aliança).';
+          classe = 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200';
         } else {
-          texto = 'Certificado da Nova Aliança embutido e assinando cada impressão. No PC do balcão, rode o instalador uma vez; na primeira impressão marque Remember this decision + Allow e o QZ lembra.';
+          texto = 'Diagnóstico: certificado EMBUTIDO do sistema em uso — nome (CN): “' + ((efetiva.info && efetiva.info.cn) || 'Panificadora Nova Aliança') + '”, assinando cada impressão. No PC do balcão, rode o instalador uma vez; na primeira impressão marque Remember this decision + Allow e o QZ lembra.';
           classe = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200';
         }
       } catch (err) {
@@ -8115,6 +8203,8 @@ YCYI1KrYz2inx2fnI2pBdmUa+aU=
       const keyEl = document.getElementById('qz-private-key-input');
       try {
         const certificate = validarPemQz(certEl ? certEl.value : '', 'CERTIFICATE', 'digital-certificate.txt');
+        const motivoDemo = motivoIgnorarManualQz(infoCertificadoQz(certificate));
+        if (motivoDemo) throw new Error('não salvei: é ' + motivoDemo + '. Use o certificado do sistema (botão verde) + instalador no PC; certificado demo faz o QZ dizer Untrusted e apagar o Allow.');
         const privateKey = validarPemQz(keyEl ? keyEl.value : '', 'PRIVATE KEY', 'private-key.pem');
         await importarChavePrivadaQz(privateKey); // confirma PKCS#8 RSA antes de salvar
         try {
